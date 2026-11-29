@@ -1,0 +1,90 @@
+/* styles/iteration-3.css
+ * Итерация 3: управление продуктами в nutrition-page.
+ * Стили для:
+ *  - .list-item-info / .list-item-actions — карточка продукта с кнопками
+ *  - .form--stacked — вертикальная форма в модалке редактирования
+ *  - .btn--ghost в строке списка (компактная, без фона)
+ *
+ * НЕ затрагивает .list-item из layout.css — только добавляет дочерние блоки.
+ */
+
+/* === Карточка продукта: контент слева, действия справа === */
+.list-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.list-item-info strong {
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item-info .text-small {
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+}
+
+.list-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Компактные кнопки в строке списка: меньше padding, иконка-only на узких экранах */
+.list-item-actions .btn {
+  padding: 6px 10px;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+/* На узких экранах прячем текст кнопок, оставляем только иконку */
+@media (max-width: 640px) {
+  .list-item-actions .btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+    clip-path: inset(50%);
+  }
+
+  .list-item-actions .btn {
+    padding: 8px;
+  }
+}
+
+/* === Форма в модалке редактирования === */
+.form--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form--stacked .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form--stacked .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Модалка редактирования уже имеет max-width: 520px из components.css.
+ * На узких экранах гарантируем, что форма не переполняет по ширине. */
+.modal .form--stacked {
+  width: 100%;
+  min-width: 0;
+}
