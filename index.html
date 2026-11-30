@@ -65,8 +65,11 @@
     background:none;border:none;color:#c9d1d9;cursor:pointer;font-size:.9rem;font-family:inherit;
     text-align:left}
   .shell-item:hover{background:#21262d}
+  .shell-item.active{background:#1f6feb22;color:#f0c674;border-left:3px solid #f0c674}
+  .shell-item.active i{color:#f0c674}
   .shell-item i{font-size:1.1rem;color:#8b949e}
-  .shell-main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+  .shell-main{flex:1;display:flex;align-items:stretch;justify-content:stretch;padding:0;
+    min-height:0;overflow:hidden}
   .shell-empty{text-align:center;max-width:420px}
   .shell-empty i{font-size:3rem;color:#30363d;display:block;margin-bottom:16px}
   .shell-empty h2{color:#c9d1d9;margin:0 0 8px;font-size:1.2rem}
@@ -82,6 +85,9 @@
 
   /* ---------- dev-panel (inlined) ---------- */
   .dp-overlay{position:fixed;inset:0;z-index:50000;background:#0d1117;display:flex;flex-direction:column}
+  /* dp-inline — встроенная в shell-main панель (не overlay) */
+  .dp-inline{position:static;inset:auto;z-index:auto;flex:1;display:flex;flex-direction:column;
+    min-height:0;min-width:0}
   .dp-root{flex:1;display:flex;background:#0d1117;color:#c9d1d9;min-height:0;
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px}
   .dp-sidebar{width:240px;min-width:240px;background:#161b22;border-right:1px solid #30363d;
@@ -220,17 +226,15 @@
   <aside class="shell-sidebar" id="shell-sidebar">
     <div class="shell-sidebar-header"><h2>FITNESS ELITE</h2></div>
     <div class="shell-section">
-      <div class="shell-section-title">Ещё</div>
-      <button class="shell-item" id="shell-bug"><i class="ph ph-bug"></i><span>Баг-репорт</span></button>
-      <button class="shell-item" id="shell-dev"><i class="ph ph-wrench"></i><span>Дев-панель</span></button>
+      <div class="shell-section-title">Раздел</div>
+      <button class="shell-item active" id="shell-dev"><i class="ph ph-wrench"></i><span>Панель разработчика</span></button>
     </div>
   </aside>
-  <main class="shell-main">
-    <div class="shell-empty">
+  <main class="shell-main" id="shell-main">
+    <div class="shell-empty" id="shell-empty-state">
       <i class="ph ph-package"></i>
-      <h2>Приложение не установлено</h2>
-      <p>Откройте дев-панель, укажите GitHub-репозиторий и нажмите «Скачать приложение».</p>
-      <button class="boot-btn primary" id="shell-open-dev">Открыть дев-панель</button>
+      <h2>Панель разработчика</h2>
+      <p>Загрузка…</p>
     </div>
   </main>
 </div>
@@ -794,7 +798,7 @@ async function installFromGithub(onProgress){
 
 // ---------- boot orchestrator ----------
 async function boot(){
-  setStatus('проверка окружения…');
+  setStatus('загрузка каркаса…');
   log('boot start');
   const isFile = location.protocol === 'file:';
   log('протокол: ' + location.protocol + (isFile ? ' (file:// — офлайн-хранилище на IndexedDB)' : ''));
@@ -806,14 +810,13 @@ async function boot(){
   if(dirHandle) log('локальная папка восстановлена');
   else log('локальная папка не выбрана');
 
-  // Quick start from cache/FS: run full app, hide skeleton.
-  if(await tryQuickStart()){
-    return;
-  }
-  // No local files: show skeleton shell (header + sidebar).
+  // Режим настройки: показываем каркас приложения (header + sidebar с одним
+  // разделом «Панель разработчика»). Сама панель встраивается в shell-main
+  // как контент раздела. Запуск модулей приложения пока отключён.
   hideBoot();
   showShell();
-  log('skeleton: нет локальных файлов');
+  await window.__FE.openDevPanel();
+  log('каркас + встроенная дев-панель готовы');
 }
 
 // ---------- skeleton shell controller ----------
@@ -825,9 +828,11 @@ function initShell(){
   function closeSidebar(){ sidebar.classList.remove('open'); overlay.classList.remove('open'); }
   burger.onclick = () => sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
   overlay.onclick = closeSidebar;
-  $('shell-bug').onclick = () => { closeSidebar(); openBugReport(); };
-  $('shell-dev').onclick = () => { closeSidebar(); window.__FE.openDevPanel(); };
-  $('shell-open-dev').onclick = () => window.__FE.openDevPanel();
+  // единственный раздел сайдбара — «Панель разработчика»
+  $('shell-dev').onclick = () => {
+    closeSidebar();
+    if(!panelEl) window.__FE.openDevPanel();
+  };
 }
 
 // ---------- autonomous bug report (localStorage) ----------
@@ -1588,13 +1593,22 @@ function switchTab(name){
 }
 
 // ---------- open/close ----------
+// Дев-панель встроена в каркас (#shell-main) как контент единственного
+// раздела сайдбара. Overlay-режим больше не используется.
 async function openDevPanel(){
-  if(panelEl){ panelEl.style.display = 'flex'; return; }
+  if(panelEl) return; // уже встроена
+  const host = $('shell-main');
+  if(!host){ log('openDevPanel: shell-main не найден'); return; }
+  // убираем заглушку загрузки
+  const empty = $('shell-empty-state');
+  if(empty) empty.remove();
   panelEl = document.createElement('div');
-  panelEl.className = 'dp-overlay';
+  panelEl.className = 'dp-inline';
   panelEl.innerHTML = buildPanelHTML();
-  document.body.appendChild(panelEl);
-  panelEl.querySelector('.dp-close').onclick = closeDevPanel;
+  host.appendChild(panelEl);
+  // кнопка закрытия не нужна — раздел постоянный; прячем её
+  const closeBtn = panelEl.querySelector('.dp-close');
+  if(closeBtn) closeBtn.style.display = 'none';
   panelEl.querySelector('.dp-refresh').onclick = refreshTree;
   panelEl.querySelector('.dp-new').onclick = newFile;
   panelEl.querySelector('.dp-save').onclick = saveFile;
@@ -1611,10 +1625,7 @@ async function openDevPanel(){
     t.onclick = () => switchTab(t.dataset.tab);
   });
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && panelEl && panelEl.style.display!=='none'){
-      if(activePopup){ closeModulePopup(); return; }
-      closeDevPanel();
-    }
+    if(e.key==='Escape' && activePopup){ closeModulePopup(); }
   });
   await modulesLoad();
   renderModules();
@@ -1623,7 +1634,8 @@ async function openDevPanel(){
   dpSetStatus('панель разработчика готова', 'ok');
 }
 function closeDevPanel(){
-  if(panelEl) panelEl.style.display = 'none';
+  // Панель встроена в каркас как постоянный раздел — закрыть нельзя.
+  // Функция оставлена для обратной совместимости с __FE API (no-op).
 }
 
 // ---------- export API ----------
