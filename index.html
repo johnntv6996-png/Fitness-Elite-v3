@@ -104,6 +104,45 @@
   .dp-tree-item.dir::before{content:'▾ ';color:#6e7681}
   .dp-tree-item.dir.collapsed::before{content:'▸ '}
   .dp-sidebar-actions{padding:8px;border-top:1px solid #21262d;display:flex;flex-direction:column;gap:6px}
+
+  /* ---------- modules registry (adaptive list) ---------- */
+  .dp-modules{flex:1;overflow:auto;padding:6px 0}
+  .dp-modules-empty{padding:18px 14px;color:#484f58;font-size:12px;line-height:1.6;text-align:center}
+  .dp-modules-empty b{color:#6e7681;display:block;margin-bottom:4px}
+  .dp-mod-row{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;
+    font-size:12px;color:#c9d1d9;cursor:default;border-left:2px solid transparent}
+  .dp-mod-row:hover{background:#21262d}
+  .dp-mod-row.disabled{opacity:.45}
+  .dp-mod-row.active{border-left-color:#f0c674;background:#1f6feb22}
+  .dp-mod-icon{flex:0 0 auto;width:16px;height:16px;display:flex;align-items:center;justify-content:center;
+    color:#6e7681;font-size:13px}
+  .dp-mod-row.active .dp-mod-icon{color:#f0c674}
+  .dp-mod-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+  .dp-mod-badge{flex:0 0 auto;font-size:9px;color:#6e7681;background:#161b22;border:1px solid #30363d;
+    border-radius:3px;padding:1px 5px;letter-spacing:.3px}
+  .dp-mod-badge.on{color:#3fb950;border-color:#238636}
+  .dp-mod-badge.off{color:#f85149;border-color:#6e2329}
+  .dp-mod-gear{flex:0 0 auto;width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+    background:none;border:none;color:#6e7681;cursor:pointer;border-radius:4px;font-size:13px}
+  .dp-mod-gear:hover{background:#30363d;color:#c9d1d9}
+  .dp-mod-gear.open{background:#30363d;color:#f0c674}
+
+  /* popup menu (gear) */
+  .dp-popup{position:absolute;z-index:9999;min-width:160px;background:#161b22;border:1px solid #30363d;
+    border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px;font-size:12px}
+  .dp-popup-item{display:flex;align-items:center;gap:8px;padding:6px 10px;color:#c9d1d9;cursor:pointer;
+    border-radius:4px;white-space:nowrap}
+  .dp-popup-item:hover{background:#1f6feb33;color:#58a6ff}
+  .dp-popup-item.danger:hover{background:#da363333;color:#f85149}
+  .dp-popup-item.disabled{opacity:.4;cursor:not-allowed}
+  .dp-popup-item.disabled:hover{background:none;color:#c9d1d9}
+  .dp-popup-sep{height:1px;background:#30363d;margin:4px 2px}
+  .dp-popup-item .pi{width:14px;text-align:center;color:#6e7681}
+
+  .dp-mod-add-row{display:flex;gap:6px;padding:8px;border-top:1px solid #21262d}
+  .dp-mod-add-row input{flex:1;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;
+    padding:5px 8px;font-size:12px;font-family:inherit}
+  .dp-mod-add-row input:focus{outline:none;border-color:#1f6feb}
   .dp-main{flex:1;display:flex;flex-direction:column;min-width:0}
   .dp-toolbar{padding:8px 12px;background:#161b22;border-bottom:1px solid #30363d;
     display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -849,6 +888,235 @@ let currentPath = null;
 let isDirty = false;
 let fileTree = [];
 
+/* ============================================================
+ *  MODULES REGISTRY
+ * ============================================================
+ *  Адаптивный список модулей дев-панели. Реестр хранится в
+ *  IndexedDB (ключ fe_modules) и переживает перезагрузку.
+ *  Каждый модуль: { id, name, type, enabled, source, addedAt, note }
+ *    id       — стабильный идентификатор (slug)
+ *    name     — отображаемое имя
+ *    type     — категория: 'app' | 'feature' | 'integration' | 'util'
+ *    enabled  — включён ли (false = отключён, серый)
+ *    source   — путь к entry-файлу или URL (для загрузки)
+ *    note     — короткое описание
+ *  Список сам перестраивается при добавлении/удалении/изменении
+ *  через единый renderModules(). UI каждого модуля: имя + badge
+ *  статуса + шестерёнка с попап-меню (Обновить/Редактировать/
+ *  Отключить/Удалить). */
+let MODULES = [];
+const MODULES_KEY = 'fe_modules';
+const MODULE_ICONS = { app:'⊞', feature:'✦', integration:'⇄', util:'⚙' };
+const MODULE_TYPES = ['app','feature','integration','util'];
+
+async function modulesLoad(){
+  try {
+    const raw = await idbGet(MODULES_KEY);
+    MODULES = Array.isArray(raw) ? raw : [];
+  } catch(e){ MODULES = []; log('modulesLoad: '+e.message); }
+  return MODULES;
+}
+async function modulesSave(){
+  try { await idbSet(MODULES_KEY, MODULES); }
+  catch(e){ log('modulesSave: '+e.message); }
+}
+function moduleById(id){ return MODULES.find(m => m.id === id) || null; }
+function moduleSlug(name){
+  return (name||'').toLowerCase().trim()
+    .replace(/[^a-z0-9а-я]+/gi,'-').replace(/^-+|-+$/g,'') || 'module-'+Date.now();
+}
+async function moduleAdd({ name, type, source, note }){
+  const id = moduleSlug(name);
+  if(moduleById(id)){ return { ok:false, error:'модуль с таким именем уже есть' }; }
+  const mod = {
+    id, name: name.trim(), type: MODULE_TYPES.includes(type) ? type : 'feature',
+    enabled: true, source: (source||'').trim(), note: (note||'').trim(),
+    addedAt: Date.now(), updatedAt: Date.now(),
+  };
+  MODULES.push(mod);
+  await modulesSave();
+  renderModules();
+  return { ok:true, mod };
+}
+async function moduleRemove(id){
+  const idx = MODULES.findIndex(m => m.id === id);
+  if(idx < 0) return false;
+  MODULES.splice(idx, 1);
+  await modulesSave();
+  renderModules();
+  return true;
+}
+async function moduleToggle(id){
+  const m = moduleById(id); if(!m) return;
+  m.enabled = !m.enabled; m.updatedAt = Date.now();
+  await modulesSave();
+  renderModules();
+  dpSetStatus('модуль «'+m.name+'» '+(m.enabled?'включён':'отключён'), m.enabled?'ok':'');
+}
+async function moduleUpdate(id, patch){
+  const m = moduleById(id); if(!m) return;
+  Object.assign(m, patch, { updatedAt: Date.now() });
+  if(patch.name && patch.name !== m.name){
+    // не меняем id при переименовании — он стабильный идентификатор
+  }
+  await modulesSave();
+  renderModules();
+}
+async function moduleRefresh(id){
+  // «Обновить» — перезагружает источник модуля (placeholder для будущего
+  // подключения). Сейчас просто отмечает время обновления и сообщает статус.
+  const m = moduleById(id); if(!m) return;
+  m.updatedAt = Date.now();
+  await modulesSave();
+  dpSetStatus('обновлено: ' + m.name + (m.source ? ' ← ' + m.source : ''), 'ok');
+  renderModules();
+}
+
+// ---------- modules UI: adaptive list + gear popup ----------
+function renderModules(){
+  const root = panelEl && panelEl.querySelector('#dp-modules');
+  if(!root) return;
+  root.innerHTML = '';
+  if(MODULES.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'dp-modules-empty';
+    empty.innerHTML = '<b>Модулей пока нет</b>Добавьте первый модуль полем ниже — список перестроится автоматически.';
+    root.appendChild(empty);
+    const cnt = panelEl.querySelector('#dp-modules-count');
+    if(cnt) cnt.textContent = '';
+    return;
+  }
+  // сортировка: включённые выше, затем по имени
+  const sorted = [...MODULES].sort((a,b) => {
+    if(a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+    return a.name.localeCompare(b.name, 'ru');
+  });
+  for(const m of sorted){
+    root.appendChild(buildModuleRow(m));
+  }
+  const cnt = panelEl.querySelector('#dp-modules-count');
+  if(cnt){
+    const on = MODULES.filter(m => m.enabled).length;
+    cnt.textContent = MODULES.length + ' мод. · ' + on + ' вкл.';
+  }
+}
+function buildModuleRow(m){
+  const row = document.createElement('div');
+  row.className = 'dp-mod-row' + (m.enabled ? '' : ' disabled');
+  row.dataset.id = m.id;
+  const icon = document.createElement('span');
+  icon.className = 'dp-mod-icon';
+  icon.textContent = MODULE_ICONS[m.type] || '•';
+  const name = document.createElement('span');
+  name.className = 'dp-mod-name';
+  name.textContent = m.name;
+  name.title = m.note || m.source || m.id;
+  const badge = document.createElement('span');
+  badge.className = 'dp-mod-badge ' + (m.enabled ? 'on' : 'off');
+  badge.textContent = m.enabled ? 'ON' : 'OFF';
+  const gear = document.createElement('button');
+  gear.className = 'dp-mod-gear';
+  gear.title = 'Действия с модулем';
+  gear.innerHTML = '&#9881;'; // ⚙
+  gear.onclick = (e) => { e.stopPropagation(); openModulePopup(m, gear); };
+  row.appendChild(icon); row.appendChild(name); row.appendChild(badge); row.appendChild(gear);
+  // клик по строке (не по шестерёнке) — открывает редактор модуля
+  row.onclick = () => moduleEdit(m.id);
+  return row;
+}
+let activePopup = null;
+function closeModulePopup(){
+  if(activePopup){ activePopup.remove(); activePopup = null; }
+  document.removeEventListener('click', onDocClickPopup, true);
+}
+function onDocClickPopup(e){
+  if(activePopup && !activePopup.contains(e.target) && !e.target.classList.contains('dp-mod-gear')){
+    closeModulePopup();
+  }
+}
+function openModulePopup(m, gearBtn){
+  closeModulePopup();
+  gearBtn.classList.add('open');
+  const pop = document.createElement('div');
+  pop.className = 'dp-popup';
+  const items = [
+    { icon:'↻', label:'Обновить', act: () => moduleRefresh(m.id) },
+    { icon:'✎', label:'Редактировать', act: () => moduleEdit(m.id) },
+    { icon:m.enabled ? '◯':'◉', label: m.enabled ? 'Отключить' : 'Включить',
+      act: () => moduleToggle(m.id) },
+    { sep:true },
+    { icon:'🗑', label:'Удалить', danger:true, act: () => moduleRemoveConfirm(m.id) },
+  ];
+  for(const it of items){
+    if(it.sep){ const s=document.createElement('div'); s.className='dp-popup-sep'; pop.appendChild(s); continue; }
+    const el = document.createElement('div');
+    el.className = 'dp-popup-item' + (it.danger ? ' danger' : '');
+    el.innerHTML = '<span class="pi">'+it.icon+'</span><span>'+it.label+'</span>';
+    el.onclick = (e) => {
+      e.stopPropagation();
+      closeModulePopup();
+      gearBtn.classList.remove('open');
+      it.act();
+    };
+    pop.appendChild(el);
+  }
+  document.body.appendChild(pop);
+  // позиционирование под шестерёнкой
+  const r = gearBtn.getBoundingClientRect();
+  const pw = pop.offsetWidth;
+  let left = r.right - pw;
+  if(left < 8) left = 8;
+  let top = r.bottom + 4;
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  // если не влезает вниз — открыть вверх
+  if(top + pop.offsetHeight > window.innerHeight - 8){
+    pop.style.top = (r.top - pop.offsetHeight - 4) + 'px';
+  }
+  activePopup = pop;
+  // закрытие по клику вне меню — со следующего тика, чтобы не сработал тот же клик
+  setTimeout(() => document.addEventListener('click', onDocClickPopup, true), 0);
+}
+function moduleEdit(id){
+  // «Редактировать» — открывает диалог с полями модуля. Заготовка под
+  // подключение реальных entry-файлов; пока редактирует метаданные.
+  const m = moduleById(id); if(!m) return;
+  const name = prompt('Имя модуля:', m.name);
+  if(name === null) return;
+  const source = prompt('Источник (entry-файл или URL):', m.source);
+  if(source === null) return;
+  const note = prompt('Краткое описание:', m.note);
+  if(note === null) return;
+  const type = prompt('Тип (' + MODULE_TYPES.join('/') + '):', m.type);
+  const patch = {
+    name: name.trim() || m.name,
+    source: source.trim(),
+    note: note.trim(),
+    type: MODULE_TYPES.includes(type) ? type : m.type,
+  };
+  moduleUpdate(id, patch).then(() => {
+    dpSetStatus('модуль обновлён: ' + patch.name, 'ok');
+  });
+}
+async function moduleRemoveConfirm(id){
+  const m = moduleById(id); if(!m) return;
+  if(!confirm('Удалить модуль «'+m.name+'»?\n(Из реестра дев-панели. Файлы на диске/GitHub не трогаются.)')) return;
+  await moduleRemove(id);
+  dpSetStatus('модуль удалён: ' + m.name, 'ok');
+}
+async function moduleAddFromInput(){
+  const nameEl = panelEl.querySelector('#dp-mod-name-in');
+  const typeEl = panelEl.querySelector('#dp-mod-type-in');
+  if(!nameEl) return;
+  const name = nameEl.value.trim();
+  if(!name){ dpSetStatus('введите имя модуля', 'err'); nameEl.focus(); return; }
+  const type = typeEl ? typeEl.value : 'feature';
+  const res = await moduleAdd({ name, type, source:'', note:'' });
+  if(!res.ok){ dpSetStatus(res.error, 'err'); return; }
+  nameEl.value = '';
+  dpSetStatus('добавлен модуль: ' + res.mod.name, 'ok');
+}
+
 async function loadCodeMirror(){
   if(editor) return editor;
   const viewMod = await import('https://esm.sh/@codemirror/view@6.23.0');
@@ -945,11 +1213,28 @@ function buildPanelHTML(){
         <button class="dp-btn dp-close" title="Закрыть">✕</button>
       </div>
       <div class="dp-tabs">
-        <button class="dp-tab active" data-tab="files">Файлы</button>
+        <button class="dp-tab active" data-tab="modules">Модули</button>
+        <button class="dp-tab" data-tab="files">Файлы</button>
         <button class="dp-tab" data-tab="gh">GitHub</button>
         <button class="dp-tab" data-tab="bug">Баги</button>
       </div>
-      <div class="dp-tab-body" data-body="files">
+      <div class="dp-tab-body" data-body="modules">
+        <div class="dp-tree" style="padding:4px 8px;font-size:11px;color:#6e7681;border-bottom:1px solid #21262d">
+          <span id="dp-modules-count"></span>
+        </div>
+        <div class="dp-modules" id="dp-modules"></div>
+        <div class="dp-mod-add-row">
+          <input id="dp-mod-name-in" placeholder="Имя нового модуля…" title="Введите имя и нажмите +">
+          <select id="dp-mod-type-in" style="background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:5px;font-size:12px">
+            <option value="feature">функция</option>
+            <option value="app">приложение</option>
+            <option value="integration">интеграция</option>
+            <option value="util">утилита</option>
+          </select>
+          <button class="dp-btn primary" id="dp-mod-add-btn">＋</button>
+        </div>
+      </div>
+      <div class="dp-tab-body hidden" data-body="files">
         <div class="dp-tree" id="dp-tree"></div>
         <div class="dp-sidebar-actions">
           <button class="dp-btn dp-new">＋ Новый файл</button>
@@ -1297,6 +1582,7 @@ function renderBugList(){
 function switchTab(name){
   panelEl.querySelectorAll('.dp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   panelEl.querySelectorAll('.dp-tab-body').forEach(b => b.classList.toggle('hidden', b.dataset.body !== name));
+  if(name === 'modules') renderModules();
   if(name === 'gh') renderGhForm();
   if(name === 'bug') renderBugTab();
 }
@@ -1316,12 +1602,22 @@ async function openDevPanel(){
   panelEl.querySelector('.dp-commit').onclick = commitAndPush;
   panelEl.querySelector('.dp-download').onclick = downloadApp;
   panelEl.querySelector('.dp-install').onclick = reinstall;
+  // modules: add button + enter-to-add
+  const addBtn = panelEl.querySelector('#dp-mod-add-btn');
+  const nameIn = panelEl.querySelector('#dp-mod-name-in');
+  if(addBtn) addBtn.onclick = () => moduleAddFromInput();
+  if(nameIn) nameIn.onkeydown = (e) => { if(e.key==='Enter'){ e.preventDefault(); moduleAddFromInput(); } };
   panelEl.querySelectorAll('.dp-tab').forEach(t => {
     t.onclick = () => switchTab(t.dataset.tab);
   });
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && panelEl && panelEl.style.display!=='none') closeDevPanel();
+    if(e.key==='Escape' && panelEl && panelEl.style.display!=='none'){
+      if(activePopup){ closeModulePopup(); return; }
+      closeDevPanel();
+    }
   });
+  await modulesLoad();
+  renderModules();
   await refreshTree();
   renderGhForm();
   dpSetStatus('панель разработчика готова', 'ok');
