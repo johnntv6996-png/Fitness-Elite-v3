@@ -1,0 +1,54 @@
+:root,
+body[data-style] {
+  --color-bg: var(--bg-primary, #0a0a0f);
+  --color-bg-secondary: var(--bg-secondary, #151520);
+
+  --color-surface: var(--bg-card, rgba(255, 255, 255, 0.03));
+  --color-surface-solid: var(--bg-secondary, #151520);
+  --color-surface-alt: var(--bg-glass, rgba(255, 255, 255, 0.05));
+  --color-surface-hover: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  --color-input: var(--bg-input, #0a0a0f);
+
+  --color-border: var(--border-subtle, rgba(255, 255, 255, 0.08));
+  --color-border-accent: var(--border-gold, rgba(212, 175, 55, 0.3));
+  --color-border-strong: var(--border-strong, rgba(255, 255, 255, 0.15));
+
+  --color-text: var(--text-primary, #ffffff);
+  --color-text-secondary: var(--text-secondary, #a0a0b0);
+  --color-text-muted: var(--text-muted, #6a6a7a);
+  --color-text-on-accent: var(--text-on-accent, #000000);
+
+  --color-accent: var(--accent-gold, #d4af37);
+  --color-accent-light: var(--accent-gold-light, #f4d03f);
+  --color-accent-soft: var(--accent-gold-dim, rgba(212, 175, 55, 0.15));
+
+  --color-success: var(--accent-success, #4ade80);
+  --color-danger: var(--accent-error, #f87171);
+  --color-warning: var(--accent-warning, #fbbf24);
+  --color-info: var(--accent-info, #60a5fa);
+
+  --shadow-accent: var(--shadow-gold, 0 0 40px rgba(212, 175, 55, 0.2));
+  --shadow-card: var(--shadow-card, 0 4px 20px rgba(0, 0, 0, 0.2));
+  --shadow-modal: var(--shadow-modal, 0 10px 40px rgba(0, 0, 0, 0.5));
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 100px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --sidebar-width: 300px;
+
+  --font-sans: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --body-bg-image:
+    radial-gradient(circle at 20% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 50%);
+}
