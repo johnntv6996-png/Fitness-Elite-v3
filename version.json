@@ -1,0 +1,394 @@
+{
+  "app": "Fitness Elite",
+  "version": "1.0.1",
+  "builtAt": "2026-11-29T11:05:00.000Z",
+  "entry": "src/app/main.js",
+  "styles": [
+    "src/assets/fonts/fonts.css",
+    "src/assets/icons/phosphor-regular.css",
+    "src/assets/icons/phosphor-fill.css",
+    "src/styles/tokens.css",
+    "src/styles/base.css",
+    "src/styles/components.css",
+    "src/styles/layout.css",
+    "src/styles/iteration-2.css",
+    "src/styles/iteration-3.css",
+    "src/styles/themes/default.css",
+    "src/styles/themes/light-classic.css",
+    "src/styles/themes/cyber.css",
+    "src/styles/themes/glass.css",
+    "src/styles/themes/material.css",
+    "src/styles/themes/minimal.css",
+    "src/styles/themes/neon.css"
+  ],
+  "manifest": {
+    "src/app/app.js": {
+      "sha": "1bc61c65e010bfa9",
+      "size": 7342
+    },
+    "src/app/layout.js": {
+      "sha": "65d80a686223262f",
+      "size": 25449
+    },
+    "src/app/main.js": {
+      "sha": "f8b45d57aeb2eb87",
+      "size": 10557
+    },
+    "src/app/router.js": {
+      "sha": "1a8e07c26b99f723",
+      "size": 5144
+    },
+    "src/assets/fonts/fonts.css": {
+      "sha": "85edc5d52d997e9a",
+      "size": 1703
+    },
+    "src/assets/icons/Phosphor-Fill.woff2": {
+      "sha": "660bd6045c0e0d97",
+      "size": 131744
+    },
+    "src/assets/icons/Phosphor.woff2": {
+      "sha": "c2ea45ea05ff5c7d",
+      "size": 147380
+    },
+    "src/assets/icons/phosphor-fill.css": {
+      "sha": "c58f35a15c3feb52",
+      "size": 85661
+    },
+    "src/assets/icons/phosphor-regular.css": {
+      "sha": "4c2e61dd3787734b",
+      "size": 77991
+    },
+    "src/core/config.js": {
+      "sha": "0a5e6cac4280ebb2",
+      "size": 222
+    },
+    "src/core/confirmation.js": {
+      "sha": "5e7996214e4aada8",
+      "size": 322
+    },
+    "src/core/diagnostics.js": {
+      "sha": "9e5fec574ab7cfd8",
+      "size": 1690
+    },
+    "src/core/environment.js": {
+      "sha": "c6e0a2e322afede0",
+      "size": 3585
+    },
+    "src/core/event-bus.js": {
+      "sha": "ca3e2137de86675e",
+      "size": 3103
+    },
+    "src/core/math.js": {
+      "sha": "98559722b6d1b29a",
+      "size": 5616
+    },
+    "src/core/media.js": {
+      "sha": "72a49c807700b91d",
+      "size": 4822
+    },
+    "src/core/module-registry.js": {
+      "sha": "5ad449f94255b0e8",
+      "size": 5121
+    },
+    "src/core/query-engine.js": {
+      "sha": "23c14a09a8bf3e21",
+      "size": 266
+    },
+    "src/core/storage.js": {
+      "sha": "f18deb7214fcd58c",
+      "size": 4101
+    },
+    "src/core/update-checker.js": {
+      "sha": "f94db75d8ab427a9",
+      "size": 12067
+    },
+    "src/data/database.js": {
+      "sha": "e6e0c1ab8b3802cc",
+      "size": 6581
+    },
+    "src/data/presets/exercise-presets.js": {
+      "sha": "4133069d8449b363",
+      "size": 7387
+    },
+    "src/data/presets/product-presets.js": {
+      "sha": "5e3e0d598fd0f99d",
+      "size": 4682
+    },
+    "src/data/repositories/base-repository.js": {
+      "sha": "b3857c518a3201b1",
+      "size": 3990
+    },
+    "src/data/repositories/exercise-repository.js": {
+      "sha": "b49c1de74bc518c8",
+      "size": 613
+    },
+    "src/data/repositories/food-entry-repository.js": {
+      "sha": "7b1ba6d5a0150a12",
+      "size": 698
+    },
+    "src/data/repositories/product-repository.js": {
+      "sha": "c03b10fbde6b2ebe",
+      "size": 386
+    },
+    "src/data/repositories/training-set-repository.js": {
+      "sha": "6461dad4bf36c4d6",
+      "size": 959
+    },
+    "src/data/repositories/workout-repository.js": {
+      "sha": "fa173994bad9b62b",
+      "size": 640
+    },
+    "src/modules/achievements-page.js": {
+      "sha": "ba147052bc0b651f",
+      "size": 4644
+    },
+    "src/modules/dev-page.js": {
+      "sha": "89b21bf92942f1be",
+      "size": 29578
+    },
+    "src/modules/exercises-page.js": {
+      "sha": "9d44fe77ec8d4985",
+      "size": 30905
+    },
+    "src/modules/home-page.js": {
+      "sha": "5c2a721cef8941f9",
+      "size": 17452
+    },
+    "src/modules/nutrition-page.js": {
+      "sha": "ef8aa39b78c5b2ce",
+      "size": 21374
+    },
+    "src/modules/onboarding-page.js": {
+      "sha": "0ed1e50bd0a2d4f2",
+      "size": 9777
+    },
+    "src/modules/plan-page.js": {
+      "sha": "f76c8cf73ce1bdd5",
+      "size": 15908
+    },
+    "src/modules/settings-page.js": {
+      "sha": "8ab73ef0e80c95ac",
+      "size": 23355
+    },
+    "src/modules/stats-page.js": {
+      "sha": "e8d4c62514cb29d6",
+      "size": 15540
+    },
+    "src/modules/styles-page.js": {
+      "sha": "c30d71cb3678584d",
+      "size": 15020
+    },
+    "src/modules/workout-flow.js": {
+      "sha": "d52d5a30d02d8250",
+      "size": 18060
+    },
+    "src/modules/workouts-page.js": {
+      "sha": "fcc49de4af27714d",
+      "size": 23332
+    },
+    "src/services/bug-report-service.js": {
+      "sha": "08255e01225287df",
+      "size": 2971
+    },
+    "src/services/data-service.js": {
+      "sha": "da844fb5955382ae",
+      "size": 4463
+    },
+    "src/services/exercise-service.js": {
+      "sha": "b903b7bd378ef40b",
+      "size": 5276
+    },
+    "src/services/gamification-service.js": {
+      "sha": "0588396c50b688f2",
+      "size": 7575
+    },
+    "src/services/nutrition-service.js": {
+      "sha": "ecb5c8422fdeefb2",
+      "size": 7946
+    },
+    "src/services/onboarding-service.js": {
+      "sha": "d3f84a450a34ec2c",
+      "size": 7926
+    },
+    "src/services/plan-service.js": {
+      "sha": "337bfa0a69616f94",
+      "size": 4900
+    },
+    "src/services/seed-service.js": {
+      "sha": "2f602e2a3f146d06",
+      "size": 6702
+    },
+    "src/services/settings-service.js": {
+      "sha": "6b99517f2b9df527",
+      "size": 1609
+    },
+    "src/services/stats-service.js": {
+      "sha": "c0dafa81222ff401",
+      "size": 7150
+    },
+    "src/services/theme-service.js": {
+      "sha": "074290e0c7b463f2",
+      "size": 6657
+    },
+    "src/services/workout-service.js": {
+      "sha": "f4422161c4cce1ec",
+      "size": 8624
+    },
+    "src/services/workout-session-service.js": {
+      "sha": "66a01f7ab755b676",
+      "size": 14138
+    },
+    "src/styles/base.css": {
+      "sha": "1896d9b3f9d965a8",
+      "size": 3966
+    },
+    "src/styles/components.css": {
+      "sha": "9eceae17f162890f",
+      "size": 72368
+    },
+    "src/styles/iteration-2.css": {
+      "sha": "db184445d4bbbebb",
+      "size": 13299
+    },
+    "src/styles/iteration-3.css": {
+      "sha": "db81e668709e7c9c",
+      "size": 2367
+    },
+    "src/styles/layout.css": {
+      "sha": "dcbc80497f4cd366",
+      "size": 10635
+    },
+    "src/styles/themes/cyber.css": {
+      "sha": "5e5737edb1ff30a9",
+      "size": 10724
+    },
+    "src/styles/themes/default.css": {
+      "sha": "068f3913edaf5b69",
+      "size": 10443
+    },
+    "src/styles/themes/glass.css": {
+      "sha": "9eea39f5ec659db6",
+      "size": 11171
+    },
+    "src/styles/themes/light-classic.css": {
+      "sha": "05499055c1416227",
+      "size": 10891
+    },
+    "src/styles/themes/material.css": {
+      "sha": "18e374997d9c5f5b",
+      "size": 9344
+    },
+    "src/styles/themes/minimal.css": {
+      "sha": "1390a0557775b72e",
+      "size": 9072
+    },
+    "src/styles/themes/neon.css": {
+      "sha": "59619c65afe166d7",
+      "size": 10621
+    },
+    "src/styles/tokens.css": {
+      "sha": "66834e3b39542ea2",
+      "size": 2100
+    },
+    "src/ui/base-component.js": {
+      "sha": "6fc42e8f5283bde1",
+      "size": 788
+    },
+    "src/ui/bug-report-modal.js": {
+      "sha": "95d76e86e0d8eb30",
+      "size": 7359
+    },
+    "src/ui/button.js": {
+      "sha": "9f0ee3faa3d0cc86",
+      "size": 511
+    },
+    "src/ui/dev-panel.js": {
+      "sha": "3200679525a4744f",
+      "size": 12383
+    },
+    "src/ui/list.js": {
+      "sha": "1e11f188cd622e45",
+      "size": 620
+    },
+    "src/ui/primitives/achievement-banner.js": {
+      "sha": "e6814a2d16c20e38",
+      "size": 1919
+    },
+    "src/ui/primitives/button.js": {
+      "sha": "ef634203e47bae11",
+      "size": 2363
+    },
+    "src/ui/primitives/card.js": {
+      "sha": "92b510a5feef3ce5",
+      "size": 2036
+    },
+    "src/ui/primitives/form.js": {
+      "sha": "a0a6213f63010986",
+      "size": 3999
+    },
+    "src/ui/primitives/input.js": {
+      "sha": "480c132dfc5dfc2b",
+      "size": 2701
+    },
+    "src/ui/primitives/modal.js": {
+      "sha": "19aa0ee8f9126d71",
+      "size": 5157
+    },
+    "src/ui/primitives/progress-bar.js": {
+      "sha": "651042a15537243c",
+      "size": 2047
+    },
+    "src/ui/primitives/timer-ring.js": {
+      "sha": "a8d99e7ddd588027",
+      "size": 2539
+    },
+    "src/ui/primitives/toast.js": {
+      "sha": "d0a3f7b8573fcd0b",
+      "size": 2718
+    },
+    "dev-panel/dev-panel.js": {
+      "sha": "7797021bd015cbc9",
+      "size": 21764
+    },
+    "src/assets/fonts/Inter_18pt-Bold.ttf": {
+      "sha": "30a5c45ec23a594a",
+      "size": 344152
+    },
+    "src/assets/fonts/Inter_18pt-Light.ttf": {
+      "sha": "f0e82b52327efcb6",
+      "size": 343704
+    },
+    "src/assets/fonts/Inter_18pt-Medium.ttf": {
+      "sha": "7c7206c451a89a8f",
+      "size": 343200
+    },
+    "src/assets/fonts/Inter_18pt-Regular.ttf": {
+      "sha": "3e5f90a0138b38de",
+      "size": 342680
+    },
+    "src/assets/fonts/Inter_18pt-SemiBold.ttf": {
+      "sha": "a8b276e25bb13dfa",
+      "size": 343828
+    },
+    "src/assets/fonts/JetBrainsMono-Bold.ttf": {
+      "sha": "a2349098b9e45419",
+      "size": 114828
+    },
+    "src/assets/fonts/JetBrainsMono-Medium.ttf": {
+      "sha": "23d57b8a635d023c",
+      "size": 114920
+    },
+    "src/assets/fonts/PlayfairDisplay-Black.ttf": {
+      "sha": "33951b6bbeddb443",
+      "size": 193608
+    },
+    "src/assets/fonts/PlayfairDisplay-Bold.ttf": {
+      "sha": "4f3b87b5aa297eed",
+      "size": 193720
+    },
+    "src/assets/fonts/PlayfairDisplay-Regular.ttf": {
+      "sha": "861f838d481d28cb",
+      "size": 193380
+    }
+  }
+}
