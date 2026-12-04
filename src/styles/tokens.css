@@ -31,6 +31,11 @@ body[data-style] {
   --shadow-card: var(--shadow-card, 0 4px 20px rgba(0, 0, 0, 0.2));
   --shadow-modal: var(--shadow-modal, 0 10px 40px rgba(0, 0, 0, 0.5));
 
+  /* Инвариантные затемнённые фоны для оверлеев/модалок. Не зависят от темы:
+   * полупрозрачный чёрный читается и на тёмном, и на светлом фоне. */
+  --overlay-scrim: rgba(0, 0, 0, 0.5);
+  --overlay-strong: rgba(0, 0, 0, 0.72);
+
   --radius-sm: 8px;
   --radius-md: 16px;
   --radius-lg: 24px;

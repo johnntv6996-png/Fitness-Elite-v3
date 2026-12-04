@@ -1,9 +1,8 @@
-/* styles/themes/glass.css */
+/* styles/builtin/glass.css */
 /* Стекло — тёмный, синий/фиолетовый, blur, полупрозрачность */
 
 /* === База === */
 body[data-style="glass"] {
-  --color-scheme: dark;
   --bg-primary: #0a0a15;
   --bg-secondary: rgba(20, 20, 35, 0.65);
   --bg-card: rgba(20, 20, 35, 0.65);
@@ -124,6 +123,14 @@ body[data-style="glass"] .profile-xp-fill {
   background: linear-gradient(90deg, var(--accent-gold), var(--accent-gold-light));
   border-radius: 4px;
   box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+}
+body[data-style="glass"] .profile-xp-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: xpShine 2.5s ease-in-out infinite;
 }
 body[data-style="glass"] .profile-ach-hint { color: var(--text-muted); }
 body[data-style="glass"] .profile-ach-hint i { color: var(--accent-gold); }
@@ -267,3 +274,4 @@ body[data-style="glass"] .achievement-particle { background: var(--accent-gold);
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px var(--accent-gold)); }
   50% { transform: scale(1.1); filter: drop-shadow(0 0 8px var(--accent-gold)); }
 }
+@keyframes xpShine { 0% { left: -100%; } 100% { left: 100%; } }

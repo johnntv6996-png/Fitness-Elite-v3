@@ -1,7 +1,7 @@
 {
   "app": "Fitness Elite",
-  "version": "1.0.1",
-  "builtAt": "2026-11-29T11:05:00.000Z",
+  "version": "3.0.0",
+  "builtAt": "2026-12-04T05:36:13.000Z",
   "entry": "src/app/main.js",
   "styles": [
     "src/assets/fonts/fonts.css",
@@ -10,385 +10,646 @@
     "src/styles/tokens.css",
     "src/styles/base.css",
     "src/styles/components.css",
-    "src/styles/layout.css",
-    "src/styles/iteration-2.css",
-    "src/styles/iteration-3.css",
     "src/styles/themes/default.css",
     "src/styles/themes/light-classic.css",
-    "src/styles/themes/cyber.css",
-    "src/styles/themes/glass.css",
-    "src/styles/themes/material.css",
+    "src/styles/themes/neon.css",
     "src/styles/themes/minimal.css",
-    "src/styles/themes/neon.css"
+    "src/styles/themes/cyber.css",
+    "src/styles/themes/material.css",
+    "src/styles/themes/glass.css"
   ],
-  "manifest": {
-    "src/app/app.js": {
-      "sha": "1bc61c65e010bfa9",
-      "size": 7342
+  "files": [
+    {
+      "url": "/favicon.ico",
+      "sha": "e4ece59f9eb15ca20d555bfdd795809e03a31e0cd2fa806564a808a4308a0d25",
+      "size": 4040
     },
-    "src/app/layout.js": {
-      "sha": "65d80a686223262f",
-      "size": 25449
+    {
+      "url": "/favicon.png",
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
     },
-    "src/app/main.js": {
-      "sha": "f8b45d57aeb2eb87",
-      "size": 10557
+    {
+      "url": "/icons/favicon.png",
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
     },
-    "src/app/router.js": {
-      "sha": "1a8e07c26b99f723",
+    {
+      "url": "/icons/icon-180.png",
+      "sha": "578e5c784e4bcf7cb6b43fc06472d6fd55150cc59af9586d841b76282b384a0a",
+      "size": 1310
+    },
+    {
+      "url": "/icons/icon-192.png",
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
+    },
+    {
+      "url": "/icons/icon-512.png",
+      "sha": "676813ff95cb9dbbd27532b5f7abf8233cdded9992b3cebeb9ee4f83c1eca7d3",
+      "size": 4232
+    },
+    {
+      "url": "/icons/icon-maskable-512.png",
+      "sha": "3d126f433fb74deb333f46816499d931e15672887a6c2cfba1a292ca46852663",
+      "size": 3790
+    },
+    {
+      "url": "/index.html",
+      "sha": "c92fc2f963aca761d690d4d15a0c80f99e5a4755f2e2f9eecf73a5473f45d589",
+      "size": 7864
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "sha": "57924126250fd371640db2510033741a988dce189000903be95e0775ea141468",
+      "size": 812
+    },
+    {
+      "url": "/src/app/boot-selector.js",
+      "sha": "dbcfd8d212d82beb2c246d73255f7eff2d1eec9346cdabde5c4e7bbeebc79bc5",
+      "size": 5915
+    },
+    {
+      "url": "/src/app/env.js",
+      "sha": "efd408f9d865da1dc8f38f189bb354661fe61184da7a45b8da12201cc575baa4",
+      "size": 1840
+    },
+    {
+      "url": "/src/app/hot-swap.js",
+      "sha": "a8773e7f117ec2dbb1c99bf4cbaebe671550b79b95e7c780ff88db53802a0e11",
+      "size": 4671
+    },
+    {
+      "url": "/src/app/layout.js",
+      "sha": "bc9f4185044d27e219cd944a569c65c9a075318abc81476b7ef514ae3b127ba4",
+      "size": 13492
+    },
+    {
+      "url": "/src/app/main.js",
+      "sha": "b693cdd3222d2457de182bd6ce02fa0fc1cb357e78f8dfadf868922828d49776",
+      "size": 13551
+    },
+    {
+      "url": "/src/app/module-actions.js",
+      "sha": "a8b812a3881ba6faedca18b7be26e9fb1cfc3f0c805c7f15f9ce5577672ef66e",
+      "size": 9739
+    },
+    {
+      "url": "/src/app/module-host.js",
+      "sha": "45865327259c831daaaeee3f6a76d33706987c68098c91b8557a20292127136a",
+      "size": 12155
+    },
+    {
+      "url": "/src/app/router.js",
+      "sha": "1a8e07c26b99f723af38b614a4c748a3976debabda8c0ef885dd46ad45e00f13",
       "size": 5144
     },
-    "src/assets/fonts/fonts.css": {
-      "sha": "85edc5d52d997e9a",
-      "size": 1703
-    },
-    "src/assets/icons/Phosphor-Fill.woff2": {
-      "sha": "660bd6045c0e0d97",
-      "size": 131744
-    },
-    "src/assets/icons/Phosphor.woff2": {
-      "sha": "c2ea45ea05ff5c7d",
-      "size": 147380
-    },
-    "src/assets/icons/phosphor-fill.css": {
-      "sha": "c58f35a15c3feb52",
-      "size": 85661
-    },
-    "src/assets/icons/phosphor-regular.css": {
-      "sha": "4c2e61dd3787734b",
-      "size": 77991
-    },
-    "src/core/config.js": {
-      "sha": "0a5e6cac4280ebb2",
-      "size": 222
-    },
-    "src/core/confirmation.js": {
-      "sha": "5e7996214e4aada8",
-      "size": 322
-    },
-    "src/core/diagnostics.js": {
-      "sha": "9e5fec574ab7cfd8",
-      "size": 1690
-    },
-    "src/core/environment.js": {
-      "sha": "c6e0a2e322afede0",
-      "size": 3585
-    },
-    "src/core/event-bus.js": {
-      "sha": "ca3e2137de86675e",
-      "size": 3103
-    },
-    "src/core/math.js": {
-      "sha": "98559722b6d1b29a",
-      "size": 5616
-    },
-    "src/core/media.js": {
-      "sha": "72a49c807700b91d",
-      "size": 4822
-    },
-    "src/core/module-registry.js": {
-      "sha": "5ad449f94255b0e8",
-      "size": 5121
-    },
-    "src/core/query-engine.js": {
-      "sha": "23c14a09a8bf3e21",
-      "size": 266
-    },
-    "src/core/storage.js": {
-      "sha": "f18deb7214fcd58c",
-      "size": 4101
-    },
-    "src/core/update-checker.js": {
-      "sha": "f94db75d8ab427a9",
-      "size": 12067
-    },
-    "src/data/database.js": {
-      "sha": "e6e0c1ab8b3802cc",
-      "size": 6581
-    },
-    "src/data/presets/exercise-presets.js": {
-      "sha": "4133069d8449b363",
-      "size": 7387
-    },
-    "src/data/presets/product-presets.js": {
-      "sha": "5e3e0d598fd0f99d",
-      "size": 4682
-    },
-    "src/data/repositories/base-repository.js": {
-      "sha": "b3857c518a3201b1",
-      "size": 3990
-    },
-    "src/data/repositories/exercise-repository.js": {
-      "sha": "b49c1de74bc518c8",
-      "size": 613
-    },
-    "src/data/repositories/food-entry-repository.js": {
-      "sha": "7b1ba6d5a0150a12",
-      "size": 698
-    },
-    "src/data/repositories/product-repository.js": {
-      "sha": "c03b10fbde6b2ebe",
-      "size": 386
-    },
-    "src/data/repositories/training-set-repository.js": {
-      "sha": "6461dad4bf36c4d6",
-      "size": 959
-    },
-    "src/data/repositories/workout-repository.js": {
-      "sha": "fa173994bad9b62b",
-      "size": 640
-    },
-    "src/modules/achievements-page.js": {
-      "sha": "ba147052bc0b651f",
-      "size": 4644
-    },
-    "src/modules/dev-page.js": {
-      "sha": "89b21bf92942f1be",
-      "size": 29578
-    },
-    "src/modules/exercises-page.js": {
-      "sha": "9d44fe77ec8d4985",
-      "size": 30905
-    },
-    "src/modules/home-page.js": {
-      "sha": "5c2a721cef8941f9",
-      "size": 17452
-    },
-    "src/modules/nutrition-page.js": {
-      "sha": "ef8aa39b78c5b2ce",
-      "size": 21374
-    },
-    "src/modules/onboarding-page.js": {
-      "sha": "0ed1e50bd0a2d4f2",
-      "size": 9777
-    },
-    "src/modules/plan-page.js": {
-      "sha": "f76c8cf73ce1bdd5",
-      "size": 15908
-    },
-    "src/modules/settings-page.js": {
-      "sha": "8ab73ef0e80c95ac",
-      "size": 23355
-    },
-    "src/modules/stats-page.js": {
-      "sha": "e8d4c62514cb29d6",
-      "size": 15540
-    },
-    "src/modules/styles-page.js": {
-      "sha": "c30d71cb3678584d",
-      "size": 15020
-    },
-    "src/modules/workout-flow.js": {
-      "sha": "d52d5a30d02d8250",
-      "size": 18060
-    },
-    "src/modules/workouts-page.js": {
-      "sha": "fcc49de4af27714d",
-      "size": 23332
-    },
-    "src/services/bug-report-service.js": {
-      "sha": "08255e01225287df",
-      "size": 2971
-    },
-    "src/services/data-service.js": {
-      "sha": "da844fb5955382ae",
-      "size": 4463
-    },
-    "src/services/exercise-service.js": {
-      "sha": "b903b7bd378ef40b",
-      "size": 5276
-    },
-    "src/services/gamification-service.js": {
-      "sha": "0588396c50b688f2",
-      "size": 7575
-    },
-    "src/services/nutrition-service.js": {
-      "sha": "ecb5c8422fdeefb2",
-      "size": 7946
-    },
-    "src/services/onboarding-service.js": {
-      "sha": "d3f84a450a34ec2c",
-      "size": 7926
-    },
-    "src/services/plan-service.js": {
-      "sha": "337bfa0a69616f94",
-      "size": 4900
-    },
-    "src/services/seed-service.js": {
-      "sha": "2f602e2a3f146d06",
-      "size": 6702
-    },
-    "src/services/settings-service.js": {
-      "sha": "6b99517f2b9df527",
-      "size": 1609
-    },
-    "src/services/stats-service.js": {
-      "sha": "c0dafa81222ff401",
-      "size": 7150
-    },
-    "src/services/theme-service.js": {
-      "sha": "074290e0c7b463f2",
-      "size": 6657
-    },
-    "src/services/workout-service.js": {
-      "sha": "f4422161c4cce1ec",
-      "size": 8624
-    },
-    "src/services/workout-session-service.js": {
-      "sha": "66a01f7ab755b676",
-      "size": 14138
-    },
-    "src/styles/base.css": {
-      "sha": "1896d9b3f9d965a8",
-      "size": 3966
-    },
-    "src/styles/components.css": {
-      "sha": "9eceae17f162890f",
-      "size": 72368
-    },
-    "src/styles/iteration-2.css": {
-      "sha": "db184445d4bbbebb",
-      "size": 13299
-    },
-    "src/styles/iteration-3.css": {
-      "sha": "db81e668709e7c9c",
-      "size": 2367
-    },
-    "src/styles/layout.css": {
-      "sha": "dcbc80497f4cd366",
-      "size": 10635
-    },
-    "src/styles/themes/cyber.css": {
-      "sha": "5e5737edb1ff30a9",
-      "size": 10724
-    },
-    "src/styles/themes/default.css": {
-      "sha": "068f3913edaf5b69",
-      "size": 10443
-    },
-    "src/styles/themes/glass.css": {
-      "sha": "9eea39f5ec659db6",
-      "size": 11171
-    },
-    "src/styles/themes/light-classic.css": {
-      "sha": "05499055c1416227",
-      "size": 10891
-    },
-    "src/styles/themes/material.css": {
-      "sha": "18e374997d9c5f5b",
-      "size": 9344
-    },
-    "src/styles/themes/minimal.css": {
-      "sha": "1390a0557775b72e",
-      "size": 9072
-    },
-    "src/styles/themes/neon.css": {
-      "sha": "59619c65afe166d7",
-      "size": 10621
-    },
-    "src/styles/tokens.css": {
-      "sha": "66834e3b39542ea2",
-      "size": 2100
-    },
-    "src/ui/base-component.js": {
-      "sha": "6fc42e8f5283bde1",
-      "size": 788
-    },
-    "src/ui/bug-report-modal.js": {
-      "sha": "95d76e86e0d8eb30",
-      "size": 7359
-    },
-    "src/ui/button.js": {
-      "sha": "9f0ee3faa3d0cc86",
-      "size": 511
-    },
-    "src/ui/dev-panel.js": {
-      "sha": "3200679525a4744f",
-      "size": 12383
-    },
-    "src/ui/list.js": {
-      "sha": "1e11f188cd622e45",
-      "size": 620
-    },
-    "src/ui/primitives/achievement-banner.js": {
-      "sha": "e6814a2d16c20e38",
-      "size": 1919
-    },
-    "src/ui/primitives/button.js": {
-      "sha": "ef634203e47bae11",
-      "size": 2363
-    },
-    "src/ui/primitives/card.js": {
-      "sha": "92b510a5feef3ce5",
-      "size": 2036
-    },
-    "src/ui/primitives/form.js": {
-      "sha": "a0a6213f63010986",
-      "size": 3999
-    },
-    "src/ui/primitives/input.js": {
-      "sha": "480c132dfc5dfc2b",
-      "size": 2701
-    },
-    "src/ui/primitives/modal.js": {
-      "sha": "19aa0ee8f9126d71",
-      "size": 5157
-    },
-    "src/ui/primitives/progress-bar.js": {
-      "sha": "651042a15537243c",
-      "size": 2047
-    },
-    "src/ui/primitives/timer-ring.js": {
-      "sha": "a8d99e7ddd588027",
-      "size": 2539
-    },
-    "src/ui/primitives/toast.js": {
-      "sha": "d0a3f7b8573fcd0b",
-      "size": 2718
-    },
-    "dev-panel/dev-panel.js": {
-      "sha": "7797021bd015cbc9",
-      "size": 21764
-    },
-    "src/assets/fonts/Inter_18pt-Bold.ttf": {
-      "sha": "30a5c45ec23a594a",
+    {
+      "url": "/src/app/updates.js",
+      "sha": "8eb11ad49e089fdbe9ddce4ce6dd2f64c24e0bc02b7f3b66fae0b843ce7bd8a7",
+      "size": 7039
+    },
+    {
+      "url": "/src/assets/fonts/Inter_18pt-Bold.ttf",
+      "sha": "30a5c45ec23a594af2effe8d3b589ad22c2dede27441050a1604d00ff82fd0dc",
       "size": 344152
     },
-    "src/assets/fonts/Inter_18pt-Light.ttf": {
-      "sha": "f0e82b52327efcb6",
+    {
+      "url": "/src/assets/fonts/Inter_18pt-Light.ttf",
+      "sha": "f0e82b52327efcb68e1b181019ad81d6773bc5ee2addb0b3588d5712740054cd",
       "size": 343704
     },
-    "src/assets/fonts/Inter_18pt-Medium.ttf": {
-      "sha": "7c7206c451a89a8f",
+    {
+      "url": "/src/assets/fonts/Inter_18pt-Medium.ttf",
+      "sha": "7c7206c451a89a8fa8f38f3c217f67e60b830db9e21645e36155cc62cd1f9903",
       "size": 343200
     },
-    "src/assets/fonts/Inter_18pt-Regular.ttf": {
-      "sha": "3e5f90a0138b38de",
+    {
+      "url": "/src/assets/fonts/Inter_18pt-Regular.ttf",
+      "sha": "3e5f90a0138b38de4cf4d779ad78391974ea1df776b9164842bdcbb60ce383c5",
       "size": 342680
     },
-    "src/assets/fonts/Inter_18pt-SemiBold.ttf": {
-      "sha": "a8b276e25bb13dfa",
+    {
+      "url": "/src/assets/fonts/Inter_18pt-SemiBold.ttf",
+      "sha": "a8b276e25bb13dfa39cface35cc92aff9a7d5f1b96143f0df8c66351ccfed2a4",
       "size": 343828
     },
-    "src/assets/fonts/JetBrainsMono-Bold.ttf": {
-      "sha": "a2349098b9e45419",
+    {
+      "url": "/src/assets/fonts/JetBrainsMono-Bold.ttf",
+      "sha": "a2349098b9e45419e7bf0e2958d6c4937a049dded37387b08be725be4c7615f3",
       "size": 114828
     },
-    "src/assets/fonts/JetBrainsMono-Medium.ttf": {
-      "sha": "23d57b8a635d023c",
+    {
+      "url": "/src/assets/fonts/JetBrainsMono-Medium.ttf",
+      "sha": "23d57b8a635d023c3717a9c7ac1721199d0f8c6fe4b06d4d5ba3af2170fcbaa2",
       "size": 114920
     },
-    "src/assets/fonts/PlayfairDisplay-Black.ttf": {
-      "sha": "33951b6bbeddb443",
+    {
+      "url": "/src/assets/fonts/PlayfairDisplay-Black.ttf",
+      "sha": "33951b6bbeddb44347f1dbf0fe4e4d30f759a0048c7d5a5d900c5e1c90565ce0",
       "size": 193608
     },
-    "src/assets/fonts/PlayfairDisplay-Bold.ttf": {
-      "sha": "4f3b87b5aa297eed",
+    {
+      "url": "/src/assets/fonts/PlayfairDisplay-Bold.ttf",
+      "sha": "4f3b87b5aa297eed5e5a48dbd9941356ca0313d4725b02c29a298cb042b7b31b",
       "size": 193720
     },
-    "src/assets/fonts/PlayfairDisplay-Regular.ttf": {
-      "sha": "861f838d481d28cb",
+    {
+      "url": "/src/assets/fonts/PlayfairDisplay-Regular.ttf",
+      "sha": "861f838d481d28cbbd4793e45dc02f01d04c81e06ed98ab2779ca152ace9f27b",
       "size": 193380
+    },
+    {
+      "url": "/src/assets/fonts/fonts.css",
+      "sha": "85edc5d52d997e9ad1ba5245e98b50fa3081c42768059794186dc123d2096ec0",
+      "size": 1703
+    },
+    {
+      "url": "/src/assets/icons/Phosphor-Fill.woff2",
+      "sha": "660bd6045c0e0d9756cddb8ba2ece3aad855df7d4a170ef23f7b1c0bf511c430",
+      "size": 131744
+    },
+    {
+      "url": "/src/assets/icons/Phosphor.woff2",
+      "sha": "c2ea45ea05ff5c7df1936770c104725f2a68f43fd343f35f3da23a30b27de32a",
+      "size": 147380
+    },
+    {
+      "url": "/src/assets/icons/phosphor-fill.css",
+      "sha": "c58f35a15c3feb521feea6887174c0435f7d7887c025ed4ba52f0b8f81fe7b37",
+      "size": 85661
+    },
+    {
+      "url": "/src/assets/icons/phosphor-regular.css",
+      "sha": "4c2e61dd3787734be9cb160cc203a3aa0140a9c9a57fe4e92592363dbbc10561",
+      "size": 77991
+    },
+    {
+      "url": "/src/core/actions.js",
+      "sha": "7df38c42d1e9c78192db74aee25f69a3b5acd236b9bfc4a12bee2f76a9ef824f",
+      "size": 7925
+    },
+    {
+      "url": "/src/core/diagnostics.js",
+      "sha": "90822e1d4da7322caab1c939f355141667e45dd9424050bbbb67e13fea3b4473",
+      "size": 2089
+    },
+    {
+      "url": "/src/core/event-bus.js",
+      "sha": "57ae6b9be87ae96424c7e227449a417fc0b3e65ed048e77e9df02e04ab1ee6da",
+      "size": 2733
+    },
+    {
+      "url": "/src/core/media.js",
+      "sha": "a22f918c8c1f40faff5ef0deede059df871b11b3b33ed50f61460203cf359b41",
+      "size": 5470
+    },
+    {
+      "url": "/src/core/storage.js",
+      "sha": "350c040e71d4ebb81ca01c02a06de1435adf59983b0a6baf00bbe3e4b5895f5c",
+      "size": 3359
+    },
+    {
+      "url": "/src/core/utils.js",
+      "sha": "06ddec0232d5fa15d000af716d1d2cf76c17d329b455c80df74473955fc25820",
+      "size": 3864
+    },
+    {
+      "url": "/src/modules/achievements-page.js",
+      "sha": "184db0a1fac6e3317f192f5a8d7afebb6933e305d862dcc2c7cae3583593c399",
+      "size": 18943
+    },
+    {
+      "url": "/src/modules/anatomy-page.js",
+      "sha": "346cc96c37ae496d547610eec4348a12e91419f18fb90f479f7fade508c3f55c",
+      "size": 56825
+    },
+    {
+      "url": "/src/modules/exercises-page.js",
+      "sha": "e9f1d691a5d52a4069ed1ec787878ed4063fdd62d23a5abe1a6434af9118846d",
+      "size": 77810
+    },
+    {
+      "url": "/src/modules/measurements-page.js",
+      "sha": "b6684f9ad20e138669c9c2b3860c18e987fe75398e89ec046ce3be6cb35119da",
+      "size": 36116
+    },
+    {
+      "url": "/src/modules/nutrition-page.js",
+      "sha": "7333905a3dc4bdfb003b4e9cf7c8b833a4c01b6bbdd6e79d5d27896861e84ede",
+      "size": 46268
+    },
+    {
+      "url": "/src/modules/plan-page.js",
+      "sha": "a41e8e991d122b60e9e7ab37183b1760921ec1005d7e0b354c9b513dfb965e79",
+      "size": 21458
+    },
+    {
+      "url": "/src/modules/settings-page.js",
+      "sha": "12da07dc1c638fccbd0f308507d164aeeb3b52e713f5cfaa0746b50149519447",
+      "size": 26390
+    },
+    {
+      "url": "/src/modules/stats-page.js",
+      "sha": "b62a66d4616d9d566b30c99cc96821f1f03f3fe66240f0ae737b8399e05f0704",
+      "size": 62008
+    },
+    {
+      "url": "/src/modules/styles-page.js",
+      "sha": "9178d363f9c48611980170b35b7879be3ad7b77f41f2561516788349e816b4be",
+      "size": 17319
+    },
+    {
+      "url": "/src/modules/survey-page.js",
+      "sha": "fb3380bc6ae7ba7429fcba9f231b3b15d945a28fe0903e54f1bd21d66b6896d3",
+      "size": 39228
+    },
+    {
+      "url": "/src/modules/welcome-page.js",
+      "sha": "aa64e77e92d2a3d997ebe0bab9e4f9c4e30f177a3784da780b6b619e462b3cae",
+      "size": 31487
+    },
+    {
+      "url": "/src/modules/workout-flow.js",
+      "sha": "27a420cbccd1a18088bdfa3deefb7ac4b99b198f74c764614e8c0381f7c2d3b8",
+      "size": 58501
+    },
+    {
+      "url": "/src/modules/workout-page.js",
+      "sha": "9e8e94ae7840461a21ef25a13e35adbf11c41ac91c203e484c8947f22d331ca9",
+      "size": 35314
+    },
+    {
+      "url": "/src/services/bug-report-service.js",
+      "sha": "1c310cd257fbfc60b17d0cfecc47bd9f1e237ffb15ad5b1c768b2420e66c4937",
+      "size": 5231
+    },
+    {
+      "url": "/src/services/data-service.js",
+      "sha": "c7f530c1da606e5c6b14aeefb94407a3f49062d6633f11bb43f9f661fa70a58d",
+      "size": 6534
+    },
+    {
+      "url": "/src/services/profile-service.js",
+      "sha": "0380d66835d1122aa3dc917a01181d74e5285ea6fdd21167c11af0c4f12412e0",
+      "size": 6678
+    },
+    {
+      "url": "/src/services/theme-service.js",
+      "sha": "98301545030c710618ba1dc0f38376b2553f21d4ebce6fba98160bc15a5c0e4d",
+      "size": 6904
+    },
+    {
+      "url": "/src/styles/base.css",
+      "sha": "658814e358aa58e36b5f11ff50e031fb6a404fc12d23ee920f8b11a432c62a96",
+      "size": 3958
+    },
+    {
+      "url": "/src/styles/components.css",
+      "sha": "a918f0f01a41fc45c3a70a6a054374c45d1edab9c5d733fc071e9dc213074f46",
+      "size": 11783
+    },
+    {
+      "url": "/src/styles/themes/cyber.css",
+      "sha": "72e745ef167f31396038053c2241d8678a1c98f55f111b0537fbe35d88fd7502",
+      "size": 10700
+    },
+    {
+      "url": "/src/styles/themes/default.css",
+      "sha": "e56f7c08287dcba442e1add65f4ec1002eb6eee21a110b9fdc59b56ad66823e6",
+      "size": 10762
+    },
+    {
+      "url": "/src/styles/themes/glass.css",
+      "sha": "cac944f9a6c2a8fec5bb7624c0229da659ee63572676be5efe4c8f4313865ff1",
+      "size": 11488
+    },
+    {
+      "url": "/src/styles/themes/light-classic.css",
+      "sha": "e968ca7b2129ea73a112081664d8ff9f43f74da9caa41cf390efd88b445a7017",
+      "size": 11215
+    },
+    {
+      "url": "/src/styles/themes/material.css",
+      "sha": "30ccb9670e356352dc1520f63333b10cc4c1e6a6dd8875e411355dea50f04978",
+      "size": 9319
+    },
+    {
+      "url": "/src/styles/themes/minimal.css",
+      "sha": "179b8d85117cd2c8fff73d84fb727018cb02e0411fdf8eae0aa2436bf8ed236d",
+      "size": 9047
+    },
+    {
+      "url": "/src/styles/themes/neon.css",
+      "sha": "ffd765b2c373c6c4e9c2cb9d31bbdea205efa43e1c9e2f843042bf8f69ca2b6f",
+      "size": 10828
+    },
+    {
+      "url": "/src/styles/tokens.css",
+      "sha": "3e5c1c4805383c54bb7304fc784756236e1a0cac688a8937e77daedb509f00a6",
+      "size": 2445
+    },
+    {
+      "url": "/src/ui/bug-report-modal.js",
+      "sha": "0920829a0766f3aad9ea0dcfc15d29bfbed6227681f3fc25408ddba6b2315b1a",
+      "size": 4942
+    },
+    {
+      "url": "/src/ui/primitives/achievement-banner.js",
+      "sha": "3e5e966ef040516ee3ad180ca2a01ccc71b04fe1f7d50baeb17e477bbe6fe926",
+      "size": 2391
+    },
+    {
+      "url": "/src/ui/primitives/notify.js",
+      "sha": "2064e7763bf3a2c662e30ea509a479455245c1261065666bbad03e18fac1f17c",
+      "size": 3755
+    },
+    {
+      "url": "/src/ui/profile-modal.js",
+      "sha": "ddf05b6976f633e7b16d9908221c025f1ce201f434ce11df0d45feac328ef705",
+      "size": 7965
+    }
+  ],
+  "manifest": {
+    "/favicon.ico": {
+      "sha": "e4ece59f9eb15ca20d555bfdd795809e03a31e0cd2fa806564a808a4308a0d25",
+      "size": 4040
+    },
+    "/favicon.png": {
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
+    },
+    "/icons/favicon.png": {
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
+    },
+    "/icons/icon-180.png": {
+      "sha": "578e5c784e4bcf7cb6b43fc06472d6fd55150cc59af9586d841b76282b384a0a",
+      "size": 1310
+    },
+    "/icons/icon-192.png": {
+      "sha": "a940f722e96e8e4ba468a2a570d23728e56cd7d4dfa8ad587ffe73a512ad45ff",
+      "size": 1417
+    },
+    "/icons/icon-512.png": {
+      "sha": "676813ff95cb9dbbd27532b5f7abf8233cdded9992b3cebeb9ee4f83c1eca7d3",
+      "size": 4232
+    },
+    "/icons/icon-maskable-512.png": {
+      "sha": "3d126f433fb74deb333f46816499d931e15672887a6c2cfba1a292ca46852663",
+      "size": 3790
+    },
+    "/index.html": {
+      "sha": "c92fc2f963aca761d690d4d15a0c80f99e5a4755f2e2f9eecf73a5473f45d589",
+      "size": 7864
+    },
+    "/manifest.webmanifest": {
+      "sha": "57924126250fd371640db2510033741a988dce189000903be95e0775ea141468",
+      "size": 812
+    },
+    "/src/app/boot-selector.js": {
+      "sha": "dbcfd8d212d82beb2c246d73255f7eff2d1eec9346cdabde5c4e7bbeebc79bc5",
+      "size": 5915
+    },
+    "/src/app/env.js": {
+      "sha": "efd408f9d865da1dc8f38f189bb354661fe61184da7a45b8da12201cc575baa4",
+      "size": 1840
+    },
+    "/src/app/hot-swap.js": {
+      "sha": "a8773e7f117ec2dbb1c99bf4cbaebe671550b79b95e7c780ff88db53802a0e11",
+      "size": 4671
+    },
+    "/src/app/layout.js": {
+      "sha": "bc9f4185044d27e219cd944a569c65c9a075318abc81476b7ef514ae3b127ba4",
+      "size": 13492
+    },
+    "/src/app/main.js": {
+      "sha": "b693cdd3222d2457de182bd6ce02fa0fc1cb357e78f8dfadf868922828d49776",
+      "size": 13551
+    },
+    "/src/app/module-actions.js": {
+      "sha": "a8b812a3881ba6faedca18b7be26e9fb1cfc3f0c805c7f15f9ce5577672ef66e",
+      "size": 9739
+    },
+    "/src/app/module-host.js": {
+      "sha": "45865327259c831daaaeee3f6a76d33706987c68098c91b8557a20292127136a",
+      "size": 12155
+    },
+    "/src/app/router.js": {
+      "sha": "1a8e07c26b99f723af38b614a4c748a3976debabda8c0ef885dd46ad45e00f13",
+      "size": 5144
+    },
+    "/src/app/updates.js": {
+      "sha": "8eb11ad49e089fdbe9ddce4ce6dd2f64c24e0bc02b7f3b66fae0b843ce7bd8a7",
+      "size": 7039
+    },
+    "/src/assets/fonts/Inter_18pt-Bold.ttf": {
+      "sha": "30a5c45ec23a594af2effe8d3b589ad22c2dede27441050a1604d00ff82fd0dc",
+      "size": 344152
+    },
+    "/src/assets/fonts/Inter_18pt-Light.ttf": {
+      "sha": "f0e82b52327efcb68e1b181019ad81d6773bc5ee2addb0b3588d5712740054cd",
+      "size": 343704
+    },
+    "/src/assets/fonts/Inter_18pt-Medium.ttf": {
+      "sha": "7c7206c451a89a8fa8f38f3c217f67e60b830db9e21645e36155cc62cd1f9903",
+      "size": 343200
+    },
+    "/src/assets/fonts/Inter_18pt-Regular.ttf": {
+      "sha": "3e5f90a0138b38de4cf4d779ad78391974ea1df776b9164842bdcbb60ce383c5",
+      "size": 342680
+    },
+    "/src/assets/fonts/Inter_18pt-SemiBold.ttf": {
+      "sha": "a8b276e25bb13dfa39cface35cc92aff9a7d5f1b96143f0df8c66351ccfed2a4",
+      "size": 343828
+    },
+    "/src/assets/fonts/JetBrainsMono-Bold.ttf": {
+      "sha": "a2349098b9e45419e7bf0e2958d6c4937a049dded37387b08be725be4c7615f3",
+      "size": 114828
+    },
+    "/src/assets/fonts/JetBrainsMono-Medium.ttf": {
+      "sha": "23d57b8a635d023c3717a9c7ac1721199d0f8c6fe4b06d4d5ba3af2170fcbaa2",
+      "size": 114920
+    },
+    "/src/assets/fonts/PlayfairDisplay-Black.ttf": {
+      "sha": "33951b6bbeddb44347f1dbf0fe4e4d30f759a0048c7d5a5d900c5e1c90565ce0",
+      "size": 193608
+    },
+    "/src/assets/fonts/PlayfairDisplay-Bold.ttf": {
+      "sha": "4f3b87b5aa297eed5e5a48dbd9941356ca0313d4725b02c29a298cb042b7b31b",
+      "size": 193720
+    },
+    "/src/assets/fonts/PlayfairDisplay-Regular.ttf": {
+      "sha": "861f838d481d28cbbd4793e45dc02f01d04c81e06ed98ab2779ca152ace9f27b",
+      "size": 193380
+    },
+    "/src/assets/fonts/fonts.css": {
+      "sha": "85edc5d52d997e9ad1ba5245e98b50fa3081c42768059794186dc123d2096ec0",
+      "size": 1703
+    },
+    "/src/assets/icons/Phosphor-Fill.woff2": {
+      "sha": "660bd6045c0e0d9756cddb8ba2ece3aad855df7d4a170ef23f7b1c0bf511c430",
+      "size": 131744
+    },
+    "/src/assets/icons/Phosphor.woff2": {
+      "sha": "c2ea45ea05ff5c7df1936770c104725f2a68f43fd343f35f3da23a30b27de32a",
+      "size": 147380
+    },
+    "/src/assets/icons/phosphor-fill.css": {
+      "sha": "c58f35a15c3feb521feea6887174c0435f7d7887c025ed4ba52f0b8f81fe7b37",
+      "size": 85661
+    },
+    "/src/assets/icons/phosphor-regular.css": {
+      "sha": "4c2e61dd3787734be9cb160cc203a3aa0140a9c9a57fe4e92592363dbbc10561",
+      "size": 77991
+    },
+    "/src/core/actions.js": {
+      "sha": "7df38c42d1e9c78192db74aee25f69a3b5acd236b9bfc4a12bee2f76a9ef824f",
+      "size": 7925
+    },
+    "/src/core/diagnostics.js": {
+      "sha": "90822e1d4da7322caab1c939f355141667e45dd9424050bbbb67e13fea3b4473",
+      "size": 2089
+    },
+    "/src/core/event-bus.js": {
+      "sha": "57ae6b9be87ae96424c7e227449a417fc0b3e65ed048e77e9df02e04ab1ee6da",
+      "size": 2733
+    },
+    "/src/core/media.js": {
+      "sha": "a22f918c8c1f40faff5ef0deede059df871b11b3b33ed50f61460203cf359b41",
+      "size": 5470
+    },
+    "/src/core/storage.js": {
+      "sha": "350c040e71d4ebb81ca01c02a06de1435adf59983b0a6baf00bbe3e4b5895f5c",
+      "size": 3359
+    },
+    "/src/core/utils.js": {
+      "sha": "06ddec0232d5fa15d000af716d1d2cf76c17d329b455c80df74473955fc25820",
+      "size": 3864
+    },
+    "/src/modules/achievements-page.js": {
+      "sha": "184db0a1fac6e3317f192f5a8d7afebb6933e305d862dcc2c7cae3583593c399",
+      "size": 18943
+    },
+    "/src/modules/anatomy-page.js": {
+      "sha": "346cc96c37ae496d547610eec4348a12e91419f18fb90f479f7fade508c3f55c",
+      "size": 56825
+    },
+    "/src/modules/exercises-page.js": {
+      "sha": "e9f1d691a5d52a4069ed1ec787878ed4063fdd62d23a5abe1a6434af9118846d",
+      "size": 77810
+    },
+    "/src/modules/measurements-page.js": {
+      "sha": "b6684f9ad20e138669c9c2b3860c18e987fe75398e89ec046ce3be6cb35119da",
+      "size": 36116
+    },
+    "/src/modules/nutrition-page.js": {
+      "sha": "7333905a3dc4bdfb003b4e9cf7c8b833a4c01b6bbdd6e79d5d27896861e84ede",
+      "size": 46268
+    },
+    "/src/modules/plan-page.js": {
+      "sha": "a41e8e991d122b60e9e7ab37183b1760921ec1005d7e0b354c9b513dfb965e79",
+      "size": 21458
+    },
+    "/src/modules/settings-page.js": {
+      "sha": "12da07dc1c638fccbd0f308507d164aeeb3b52e713f5cfaa0746b50149519447",
+      "size": 26390
+    },
+    "/src/modules/stats-page.js": {
+      "sha": "b62a66d4616d9d566b30c99cc96821f1f03f3fe66240f0ae737b8399e05f0704",
+      "size": 62008
+    },
+    "/src/modules/styles-page.js": {
+      "sha": "9178d363f9c48611980170b35b7879be3ad7b77f41f2561516788349e816b4be",
+      "size": 17319
+    },
+    "/src/modules/survey-page.js": {
+      "sha": "fb3380bc6ae7ba7429fcba9f231b3b15d945a28fe0903e54f1bd21d66b6896d3",
+      "size": 39228
+    },
+    "/src/modules/welcome-page.js": {
+      "sha": "aa64e77e92d2a3d997ebe0bab9e4f9c4e30f177a3784da780b6b619e462b3cae",
+      "size": 31487
+    },
+    "/src/modules/workout-flow.js": {
+      "sha": "27a420cbccd1a18088bdfa3deefb7ac4b99b198f74c764614e8c0381f7c2d3b8",
+      "size": 58501
+    },
+    "/src/modules/workout-page.js": {
+      "sha": "9e8e94ae7840461a21ef25a13e35adbf11c41ac91c203e484c8947f22d331ca9",
+      "size": 35314
+    },
+    "/src/services/bug-report-service.js": {
+      "sha": "1c310cd257fbfc60b17d0cfecc47bd9f1e237ffb15ad5b1c768b2420e66c4937",
+      "size": 5231
+    },
+    "/src/services/data-service.js": {
+      "sha": "c7f530c1da606e5c6b14aeefb94407a3f49062d6633f11bb43f9f661fa70a58d",
+      "size": 6534
+    },
+    "/src/services/profile-service.js": {
+      "sha": "0380d66835d1122aa3dc917a01181d74e5285ea6fdd21167c11af0c4f12412e0",
+      "size": 6678
+    },
+    "/src/services/theme-service.js": {
+      "sha": "98301545030c710618ba1dc0f38376b2553f21d4ebce6fba98160bc15a5c0e4d",
+      "size": 6904
+    },
+    "/src/styles/base.css": {
+      "sha": "658814e358aa58e36b5f11ff50e031fb6a404fc12d23ee920f8b11a432c62a96",
+      "size": 3958
+    },
+    "/src/styles/components.css": {
+      "sha": "a918f0f01a41fc45c3a70a6a054374c45d1edab9c5d733fc071e9dc213074f46",
+      "size": 11783
+    },
+    "/src/styles/themes/cyber.css": {
+      "sha": "72e745ef167f31396038053c2241d8678a1c98f55f111b0537fbe35d88fd7502",
+      "size": 10700
+    },
+    "/src/styles/themes/default.css": {
+      "sha": "e56f7c08287dcba442e1add65f4ec1002eb6eee21a110b9fdc59b56ad66823e6",
+      "size": 10762
+    },
+    "/src/styles/themes/glass.css": {
+      "sha": "cac944f9a6c2a8fec5bb7624c0229da659ee63572676be5efe4c8f4313865ff1",
+      "size": 11488
+    },
+    "/src/styles/themes/light-classic.css": {
+      "sha": "e968ca7b2129ea73a112081664d8ff9f43f74da9caa41cf390efd88b445a7017",
+      "size": 11215
+    },
+    "/src/styles/themes/material.css": {
+      "sha": "30ccb9670e356352dc1520f63333b10cc4c1e6a6dd8875e411355dea50f04978",
+      "size": 9319
+    },
+    "/src/styles/themes/minimal.css": {
+      "sha": "179b8d85117cd2c8fff73d84fb727018cb02e0411fdf8eae0aa2436bf8ed236d",
+      "size": 9047
+    },
+    "/src/styles/themes/neon.css": {
+      "sha": "ffd765b2c373c6c4e9c2cb9d31bbdea205efa43e1c9e2f843042bf8f69ca2b6f",
+      "size": 10828
+    },
+    "/src/styles/tokens.css": {
+      "sha": "3e5c1c4805383c54bb7304fc784756236e1a0cac688a8937e77daedb509f00a6",
+      "size": 2445
+    },
+    "/src/ui/bug-report-modal.js": {
+      "sha": "0920829a0766f3aad9ea0dcfc15d29bfbed6227681f3fc25408ddba6b2315b1a",
+      "size": 4942
+    },
+    "/src/ui/primitives/achievement-banner.js": {
+      "sha": "3e5e966ef040516ee3ad180ca2a01ccc71b04fe1f7d50baeb17e477bbe6fe926",
+      "size": 2391
+    },
+    "/src/ui/primitives/notify.js": {
+      "sha": "2064e7763bf3a2c662e30ea509a479455245c1261065666bbad03e18fac1f17c",
+      "size": 3755
+    },
+    "/src/ui/profile-modal.js": {
+      "sha": "ddf05b6976f633e7b16d9908221c025f1ce201f434ce11df0d45feac328ef705",
+      "size": 7965
     }
   }
 }

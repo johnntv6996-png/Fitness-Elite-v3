@@ -1,142 +1,230 @@
 // services/data-service.js
-// Экспорт / импорт / очистка всех stores.
-// Усиления vs v3:
-// - Использует новые database.transaction/bulkPut/clearStore вместо прямого
-//   getStore — больше нет бага «store.put без ожидания onsuccess».
-// - Валидация схемы бэкапа: проверяет app, type, version и что data — объект.
-// - importItems: items без id пропускаются с предупреждением, а не молча.
-// - bulkPut атомарен на store (одна readwrite-транзакция), а не N запросов.
-//
-// НЕ реализует откат при частичной ошибке: IndexedDB-транзакции по одному store
-// атомарны, но跨-store откат в IndexedDB вручную — оставлено на будущую версию
-// (см. PROJECT_RULES: один шаг — одна цель).
+// Перенос core/data.js (CoreData) из reference в сервис.
+// Единый слой данных: история, статистика, план, база упражнений,
+// категории, конфиг опросов, настройки, лог XP. Все записи эмитят
+// события через EventBus: history:changed, stats:changed, plan:changed,
+// db:changed, xp:logged — как в reference.
+// Отличия: ES-модуль, DI, storage-обёртка с теми же ключами ft_*.
 
-const BACKUP_APP = 'FITNESS_ELITE_V3';
-const BACKUP_TYPE = 'full_backup';
-const BACKUP_VERSION = 1;
-const STORES = Object.freeze([
-  'exercises',
-  'workouts',
-  'trainingSets',
-  'products',
-  'foodEntries'
-]);
+import { formatLocalDate } from '../core/utils.js';
+
+const KEYS = {
+  history: 'history',
+  stats: 'stats',
+  plan: 'plan',
+  db: 'db',
+  categories: 'categories',
+  surveyConfig: 'survey_config',
+  settings: 'settings',
+  xpLog: 'xp_log'
+};
 
 export class DataService {
-  #database;
+  #storage;
   #events;
   #diagnostics;
+  #historyMapCache = null;
+  #historyMapSourceLength = 0;
+  #historyMapLastDate = '';
 
-  constructor({ database, events, diagnostics }) {
-    if (!database) {
-      throw new Error('DataService: database is required');
-    }
-    if (!events) {
-      throw new Error('DataService: events is required');
-    }
-    if (!diagnostics) {
-      throw new Error('DataService: diagnostics is required');
-    }
-
-    this.#database = database;
-    this.#events = events;
-    this.#diagnostics = diagnostics;
+  constructor({ storage, events, diagnostics } = {}) {
+    if (!storage) throw new Error('DataService: storage is required');
+    this.#storage = storage;
+    this.#events = events ?? null;
+    this.#diagnostics = diagnostics ?? null;
   }
 
-  async exportData() {
-    const data = {};
-    for (const storeName of STORES) {
-      data[storeName] = await this.#getAll(storeName);
-    }
+  #emit(eventName, payload) {
+    this.#events?.emit(eventName, payload);
+  }
 
+  #invalidateHistoryMap() {
+    this.#historyMapCache = null;
+    this.#historyMapSourceLength = 0;
+    this.#historyMapLastDate = '';
+  }
+
+  /* ---------- История ---------- */
+
+  getHistory() {
+    const h = this.#storage.get(KEYS.history);
+    return Array.isArray(h) ? h : [];
+  }
+
+  setHistory(history) {
+    const ok = this.#storage.set(KEYS.history, history || []);
+    this.#invalidateHistoryMap();
+    this.#emit('history:changed', { count: (history || []).length });
+    return ok;
+  }
+
+  /** Upsert: одна запись на дату. Есть — обновляем, нет — добавляем. */
+  upsertDayRecord(record) {
+    if (!record || !record.date) return false;
+    const history = this.getHistory();
+    const idx = history.findIndex((r) => r.date === record.date);
+    if (idx === -1) history.push(record);
+    else history[idx] = record;
+    history.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return this.setHistory(history);
+  }
+
+  getDayRecord(dateStr) {
+    return this.getHistory().find((r) => r.date === dateStr) || null;
+  }
+
+  /** Кэш истории { date: record } — для быстрого поиска по дате. */
+  getHistoryMap() {
+    const history = this.getHistory();
+    const lastDate = history.length > 0 ? history[history.length - 1].date : '';
+    if (this.#historyMapSourceLength === history.length &&
+        this.#historyMapLastDate === lastDate &&
+        this.#historyMapCache) {
+      return this.#historyMapCache;
+    }
+    const map = {};
+    for (const record of history) {
+      if (record && record.date) map[record.date] = record;
+    }
+    this.#historyMapSourceLength = history.length;
+    this.#historyMapLastDate = lastDate;
+    this.#historyMapCache = map;
+    return map;
+  }
+
+  /* ---------- Статистика ---------- */
+
+  getStats() {
+    const st = this.#storage.get(KEYS.stats) || {};
     return {
-      app: BACKUP_APP,
-      type: BACKUP_TYPE,
-      version: BACKUP_VERSION,
-      exportedAt: new Date().toISOString(),
-      data
+      yes: st.yes ?? 0,
+      later: st.later ?? 0,
+      no: st.no ?? 0,
+      xp: st.xp ?? 0,
+      level: st.level ?? 1,
+      streak: st.streak ?? 0,
+      ...st
     };
   }
 
-  async importData(backup) {
-    this.#validateBackup(backup);
+  setStats(stats) {
+    const ok = this.#storage.set(KEYS.stats, stats || {});
+    this.#emit('stats:changed', stats);
+    return ok;
+  }
 
-    const data = backup.data ?? {};
-    let totalImported = 0;
+  /**
+   * Пересчёт производных полей статистики из истории
+   * (один источник правды — история).
+   */
+  recomputeStatsFromHistory() {
+    const history = this.getHistory();
+    const stats = this.getStats();
 
-    for (const storeName of STORES) {
-      const items = Array.isArray(data[storeName]) ? data[storeName] : [];
-      const cleaned = this.#filterValidItems(storeName, items);
-      await this.#database.clearStore(storeName);
-      const written = await this.#database.bulkPut(storeName, cleaned);
-      totalImported += written;
+    // yes — сколько уникальных дней с хотя бы одним упражнением
+    let yes = 0;
+    for (const r of history) {
+      if (!r.skipped && r.exercises && r.exercises.length > 0) yes++;
     }
+    stats.yes = yes;
 
-    this.#events.emit('data:imported', {
-      at: new Date().toISOString(),
-      count: totalImported
+    // streak — сколько последних дней подряд были тренировки
+    const sorted = [...history].sort((a, b) =>
+      a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+    );
+    let streak = 0;
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const rec = sorted[i];
+      if (!rec.skipped && rec.exercises && rec.exercises.length > 0) streak++;
+      else break;
+    }
+    stats.streak = streak;
+
+    this.setStats(stats);
+    return stats;
+  }
+
+  /* ---------- План ---------- */
+
+  getPlan() {
+    const p = this.#storage.get(KEYS.plan);
+    return Array.isArray(p) ? p : [];
+  }
+
+  setPlan(plan) {
+    const ok = this.#storage.set(KEYS.plan, plan || []);
+    this.#emit('plan:changed', plan);
+    return ok;
+  }
+
+  /* ---------- База упражнений ---------- */
+
+  getDB() {
+    const db = this.#storage.get(KEYS.db);
+    return Array.isArray(db) ? db : [];
+  }
+
+  setDB(db) {
+    const ok = this.#storage.set(KEYS.db, db || []);
+    this.#emit('db:changed', db);
+    return ok;
+  }
+
+  /* ---------- Категории ---------- */
+
+  getCategories() {
+    const c = this.#storage.get(KEYS.categories);
+    return Array.isArray(c) ? c : [];
+  }
+
+  setCategories(cats) {
+    return this.#storage.set(KEYS.categories, cats || []);
+  }
+
+  /* ---------- Конфиг опросов ---------- */
+
+  getSurveyConfig() {
+    return this.#storage.get(KEYS.surveyConfig);
+  }
+
+  setSurveyConfig(config) {
+    return this.#storage.set(KEYS.surveyConfig, config);
+  }
+
+  /* ---------- Настройки ---------- */
+
+  getSettings() {
+    return this.#storage.get(KEYS.settings) || {};
+  }
+
+  setSettings(settings) {
+    return this.#storage.set(KEYS.settings, settings || {});
+  }
+
+  /* ---------- Лог XP ---------- */
+
+  getXpLog() {
+    const log = this.#storage.get(KEYS.xpLog);
+    return Array.isArray(log) ? log : [];
+  }
+
+  logXP(amount, reason, meta) {
+    if (!amount || amount === 0) return;
+    const log = this.getXpLog();
+    log.push({
+      timestamp: Date.now(),
+      date: formatLocalDate(new Date()),
+      amount,
+      reason: reason || '',
+      meta: meta || null
     });
-
-    return totalImported;
+    // Храним последние 200 записей
+    this.#storage.set(KEYS.xpLog, log.length > 200 ? log.slice(-200) : log);
+    this.#emit('xp:logged', { amount, reason });
   }
 
-  async clearAllData() {
-    for (const storeName of STORES) {
-      await this.#database.clearStore(storeName);
-    }
-
-    this.#events.emit('data:cleared', {
-      at: new Date().toISOString()
-    });
-
-    return true;
-  }
-
-  #validateBackup(backup) {
-    if (!backup || typeof backup !== 'object') {
-      throw new Error('DataService: invalid backup file (not an object)');
-    }
-    if (backup.app !== BACKUP_APP) {
-      throw new Error(`DataService: unsupported backup app "${backup.app}"`);
-    }
-    if (backup.type !== BACKUP_TYPE) {
-      throw new Error(`DataService: unsupported backup type "${backup.type}"`);
-    }
-    if (typeof backup.version !== 'number' || backup.version > BACKUP_VERSION) {
-      throw new Error(`DataService: unsupported backup version ${backup.version}`);
-    }
-    if (backup.data != null && typeof backup.data !== 'object') {
-      throw new Error('DataService: backup.data must be an object');
-    }
-  }
-
-  #filterValidItems(storeName, items) {
-    const valid = [];
-    let skipped = 0;
-    for (const item of items) {
-      if (!item || typeof item !== 'object' || !item.id) {
-        skipped++;
-        continue;
-      }
-      valid.push(item);
-    }
-    if (skipped > 0) {
-      this.#diagnostics.warn(
-        'data-service',
-        'Skipped invalid items during import',
-        { store: storeName, skipped }
-      );
-    }
-    return valid;
-  }
-
-  async #getAll(storeName) {
-    return this.#database.transaction(storeName, 'readonly', (store) => {
-      return new Promise((resolve, reject) => {
-        const req = store.getAll();
-        req.onsuccess = () => resolve(req.result ?? []);
-        req.onerror = () => reject(req.error);
-      });
-    });
+  clearXpLog() {
+    this.#storage.remove(KEYS.xpLog);
+    this.#emit('xp:logged', { amount: 0, reason: 'clear' });
   }
 }

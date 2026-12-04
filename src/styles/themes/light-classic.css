@@ -1,9 +1,8 @@
-/* styles/themes/light-classic.css */
+/* styles/builtin/light-classic.css */
 /* Premium Light — светлая, золото */
 
 /* === База === */
 body[data-style="light-classic"] {
-  --color-scheme: light;
   --bg-primary: #f5f2eb;
   --bg-secondary: #ebe7dd;
   --bg-card: rgba(0, 0, 0, 0.03);
@@ -111,6 +110,14 @@ body[data-style="light-classic"] .profile-xp-text strong { color: var(--accent-g
 body[data-style="light-classic"] .profile-xp-bar { background: rgba(166, 124, 0, 0.15); border: 1px solid var(--border-subtle); }
 body[data-style="light-classic"] .profile-xp-fill {
   background: linear-gradient(90deg, var(--accent-gold), var(--accent-gold-light));
+}
+body[data-style="light-classic"] .profile-xp-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: xpShine 2.5s ease-in-out infinite;
 }
 body[data-style="light-classic"] .profile-ach-hint { color: var(--text-muted); }
 body[data-style="light-classic"] .profile-ach-hint i { color: var(--accent-gold); }
@@ -237,6 +244,7 @@ body[data-style="light-classic"] .achievement-particle { background: var(--accen
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px var(--accent-gold)); }
   50% { transform: scale(1.1); filter: drop-shadow(0 0 8px var(--accent-gold)); }
 }
+@keyframes xpShine { 0% { left: -100%; } 100% { left: 100%; } }
 @keyframes xpGain {
   0% { filter: brightness(1); }
   50% { filter: brightness(1.8); box-shadow: 0 0 12px var(--accent-gold); }

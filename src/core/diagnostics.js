@@ -1,3 +1,8 @@
+// core/diagnostics.js
+// Замена app/logger.js из reference: журнал событий с уровнями.
+// Пишет в консоль браузера и хранит последние записи в памяти
+// (для экрана «Разработчику» и баг-репортов).
+
 export const LOG_LEVELS = Object.freeze({
   DEBUG: 'debug',
   INFO: 'info',
@@ -6,12 +11,11 @@ export const LOG_LEVELS = Object.freeze({
 });
 
 export class Diagnostics {
-  #entries;
+  #entries = [];
   #maxEntries;
   #enabled;
 
-  constructor({ maxEntries = 200, enabled = true } = {}) {
-    this.#entries = [];
+  constructor({ maxEntries = 500, enabled = true } = {}) {
     this.#maxEntries = maxEntries;
     this.#enabled = enabled;
   }
@@ -20,21 +24,16 @@ export class Diagnostics {
     return [...this.#entries];
   }
 
-  debug(scope, message, data = {}) {
-    this.#add(LOG_LEVELS.DEBUG, scope, message, data);
+  // Совместимость со старым API Logger.log(message, type).
+  log(message, type = 'info') {
+    const level = ['debug', 'info', 'warn', 'error'].includes(type) ? type : 'info';
+    this.#add(level, 'app', String(message), {});
   }
 
-  info(scope, message, data = {}) {
-    this.#add(LOG_LEVELS.INFO, scope, message, data);
-  }
-
-  warn(scope, message, data = {}) {
-    this.#add(LOG_LEVELS.WARN, scope, message, data);
-  }
-
-  error(scope, message, data = {}) {
-    this.#add(LOG_LEVELS.ERROR, scope, message, data);
-  }
+  debug(scope, message, data = {}) { this.#add(LOG_LEVELS.DEBUG, scope, message, data); }
+  info(scope, message, data = {}) { this.#add(LOG_LEVELS.INFO, scope, message, data); }
+  warn(scope, message, data = {}) { this.#add(LOG_LEVELS.WARN, scope, message, data); }
+  error(scope, message, data = {}) { this.#add(LOG_LEVELS.ERROR, scope, message, data); }
 
   clear() {
     this.#entries = [];
@@ -43,37 +42,24 @@ export class Diagnostics {
   #add(level, scope, message, data) {
     if (!this.#enabled) return;
 
+    const timestamp = new Date().toLocaleTimeString();
     const entry = {
       id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
-      timestamp: new Date().toISOString(),
+      timestamp,
+      at: new Date().toISOString(),
       level,
       scope,
-      message,
+      message: String(message),
       data
     };
 
     this.#entries.push(entry);
+    if (this.#entries.length > this.#maxEntries) this.#entries.shift();
 
-    if (this.#entries.length > this.#maxEntries) {
-      this.#entries.shift();
-    }
-
-    this.#print(entry);
-  }
-
-  #print(entry) {
-    const prefix = `[FE][${entry.level.toUpperCase()}][${entry.scope}]`;
-
-    if (entry.level === LOG_LEVELS.ERROR) {
-      console.error(prefix, entry.message, entry.data);
-      return;
-    }
-
-    if (entry.level === LOG_LEVELS.WARN) {
-      console.warn(prefix, entry.message, entry.data);
-      return;
-    }
-
-    console.log(prefix, entry.message, entry.data);
+    // Дублируем в консоль браузера (F12) — как Logger в reference.
+    const line = `[${timestamp}] [${scope}] ${message}`;
+    if (level === 'error') console.error(line, data);
+    else if (level === 'warn') console.warn(line, data);
+    else console.log(line, data);
   }
 }

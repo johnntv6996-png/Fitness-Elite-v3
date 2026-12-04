@@ -1,9 +1,8 @@
-/* styles/themes/cyber.css */
+/* styles/builtin/cyber.css */
 /* Киберпанк — жёлтый/чёрный, резкие углы, моноширинный шрифт */
 
 /* === База === */
 body[data-style="cyber"] {
-  --color-scheme: dark;
   --bg-primary: #0a0a0a;
   --bg-secondary: #111111;
   --bg-card: #0a0a0a;

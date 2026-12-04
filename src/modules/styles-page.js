@@ -1,388 +1,296 @@
 // modules/styles-page.js
-// Экран «Стили» — по образцу целевого макета (визуал/styles page part1-2):
-//   • Заголовок «Стили» с иконкой палитры.
-//   • Две сворачиваемые секции-аккордеона:
-//       — «Встроенные (N)» — список вшитых тем;
-//       — «Мои стили (N)» — кастомные темы (с кнопками экспорт/удаление),
-//         либо пустое состояние «Нет пользовательских стилей. Загрузи стиль
-//         из файла ниже.»
-//     Шапка секции: иконка + название + счётчик + шеврон (caret-up/caret-down).
-//   • У активной темы справа — круглая иконка-галочка (check-circle).
-//   • Зона импорта (dashed drop-area) + скрытый file input.
-//   • Живое превью: мини-копия главной (уровень + XP-бар, метрики-стрип из 4).
-//     Превью красится вместе с темой через data-style на body.
+// Перенос modules/styles.js из reference (v1.0) в архитектуру active.
+// Тело модуля (данные, рендер, обработчики) сохранено дословно; изменения
+// только в обвязке:
+// - IIFE-глобал → ES-модуль с фабрикой createStylesPage(ctx) и DI-контекстом.
+// - Глобальные Core/CoreData/Events/FTStorage/Notify/Logger/Profile из
+//   reference получают локальные реализации из ctx (мост ниже), поэтому
+//   typeof-проверки в теле модуля продолжают работать.
+// - Core.addNavButton/registerScreen/navigate → мост на layout
+//   (навигация строится из массива маршрутов в main.js).
+// - Inline onclick/oninput/onchange/onerror заменены на data-act="plan.method"
+//   + делегирование (core/actions.js); window-глобалы не используются,
+//   кросс-модульные ссылки идут через ctx.modules (ленивый Proxy).
 
-import { showToast } from '../ui/primitives/toast.js';
+import * as coreUtils from '../core/utils.js';
 
-export function createStylesPage({
-  themeService,
-  settingsService,
-  gamificationService,
-  events,
-  toastHost
-} = {}) {
-  if (!themeService) throw new Error('StylesPage: themeService is required');
-  if (!events) throw new Error('StylesPage: events is required');
-  if (!toastHost) throw new Error('StylesPage: toastHost is required');
+export function createStylesPage(ctx) {
+  const { themeService, dataService, events, notify, diagnostics, layout } = ctx;
 
-  const element = document.createElement('div');
-  element.className = 'styles-page';
-
-  const unsubs = [];
-  // Состояние свёрнутости секций (по умолчанию обе развёрнуты, как на макете).
-  const collapsed = { builtin: false, custom: false };
-
-  function notify(message, variant = 'info') {
-    showToast(toastHost, message, { variant });
+  /* ==== МОСТ ГЛОБАЛЬНЫХ ЗАВИСИМОСТЕЙ reference ==== */
+  // FTStorage-подобная обёртка поверх DataService (ключи ft_* те же).
+  const FTStorage = {
+    get: (key) => dataService['get' + ftCamel(key)] ? dataService['get' + ftCamel(key)]() : rawGet(key),
+    set: (key, value) => rawSet(key, value)
+  };
+  function rawGet(key) {
+    try {
+      const raw = localStorage.getItem('ft_' + key);
+      return raw === null ? null : JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+  function rawSet(key, value) {
+    try { localStorage.setItem('ft_' + key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+  function ftCamel(key) {
+    return key.split('_').map((p, i) => i === 0 ? p : p[0].toUpperCase() + p.slice(1)).join('');
   }
 
-  function renderHeader() {
-    const title = document.createElement('h1');
-    title.className = 'page-title';
-    title.innerHTML = '<i class="ph ph-palette"></i> Стили';
-    const desc = document.createElement('p');
-    desc.className = 'page-description';
-    desc.textContent = 'Выбери тему приложения или загрузи свою. Превью обновляется сразу.';
-    element.append(title, desc);
-  }
+  const Core = {
+    utils: coreUtils,
+    getHistoryMap: (h) => dataService.getHistoryMap(h),
+    invalidateHistoryMap: () => {},
+    addNavButton: () => {},      // навигация строится в main.js из маршрутов
+    registerScreen: (id, fn) => layout && layout.registerScreen(id, fn),
+    navigate: (id) => ctx.onNavigate && ctx.onNavigate(id)
+  };
+  const CoreData = dataService;
+  const Events = events;
+  const Notify = notify;
+  const Logger = diagnostics;
+  const Profile = ctx.profileService || null;
 
-  // === Аккордеон-секция ===
-  function renderSection({ key, icon, title, items }) {
-    const section = document.createElement('div');
-    section.className = 'styles-section' + (collapsed[key] ? ' collapsed' : '');
+  // Кросс-модульные ссылки reference (замена window-глобалов).
+  // Прокси с ленивым чтением ctx.modules (реестр заполняется после
+  // создания всех фабрик): typeof X === "object" всегда, но
+  // typeof X.method === "function" корректно false, пока сосед
+  // не создан. Паттерн "typeof X !== 'undefined' && X.method"
+  // из reference работает без изменений.
+  // StyleManager из reference (core/styles.js) = ThemeService этой сборки.
+  const StyleManager = themeService;
 
-    // Шапка секции: иконка + название + счётчик + шеврон.
-    const head = document.createElement('div');
-    head.className = 'styles-section-head';
-    head.setAttribute('role', 'button');
-    head.setAttribute('tabindex', '0');
-    head.setAttribute('aria-expanded', String(!collapsed[key]));
+  /* ==== ТЕЛО МОДУЛЯ (дословно из reference) ==== */
+// modules/styles.js
+const StylesModule = {
+  _expandedBuiltin: true,
+  _expandedCustom: true,
 
-    const headIcon = document.createElement('i');
-    headIcon.className = `ph ${icon}`;
+  init: function() {
+    if (typeof Logger !== 'undefined') Logger.log('Модуль стилей инициализирован', 'info');
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() { StylesModule.setup(); });
+    } else { this.setup(); }
+  },
 
-    const titleEl = document.createElement('span');
-    titleEl.className = 'styles-section-title';
-    titleEl.textContent = title;
+  setup: function() {
+    this.createStylesScreen();
+    if (typeof Core !== 'undefined') {
+      Core.addNavButton('Стили', 'styles', '<i class="ph ph-palette"></i>');
+      Core.registerScreen('styles', function() { StylesModule.createStylesScreen(); });
+    }
+  },
 
-    const countEl = document.createElement('span');
-    countEl.className = 'styles-section-count';
-    countEl.textContent = `(${items.length})`;
+  createStylesScreen: function() {
+    var esc = (typeof Core !== 'undefined' && Core.utils && Core.utils.escapeHtml)
+      ? Core.utils.escapeHtml
+      : function(t) { return t == null ? '' : String(t); };
 
-    const caret = document.createElement('i');
-    caret.className = 'ph styles-section-caret ' + (collapsed[key] ? 'ph-caret-down' : 'ph-caret-up');
+    var screen = document.getElementById('screen-styles');
+    if (!screen) {
+      screen = document.createElement('div');
+      screen.id = 'screen-styles';
+      screen.className = 'screen';
+      document.getElementById('userInterface').appendChild(screen);
+    }
 
-    head.append(headIcon, titleEl, countEl, caret);
+    var all = (typeof StyleManager !== 'undefined') ? StyleManager.getAllStyles() : [];
+    var current = (typeof StyleManager !== 'undefined') ? StyleManager.getCurrentStyle() : '';
+    var builtin = all.filter(function(s) { return s.builtin; });
+    var custom = all.filter(function(s) { return !s.builtin; });
 
-    const toggle = () => {
-      collapsed[key] = !collapsed[key];
-      section.classList.toggle('collapsed', collapsed[key]);
-      caret.className = 'ph styles-section-caret ' + (collapsed[key] ? 'ph-caret-down' : 'ph-caret-up');
-      head.setAttribute('aria-expanded', String(!collapsed[key]));
-    };
-    head.addEventListener('click', toggle);
-    head.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-    });
+    var css = '<style>' +
+      '.styles-page { padding: 8px; max-width: 600px; margin: 0 auto; }' +
+      '.styles-acc { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }' +
+      '.styles-acc-header { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--accent-gold); transition: background 0.2s; }' +
+      '.styles-acc-header:active { background: var(--accent-gold-dim); }' +
+      '.styles-acc-header .count { font-size: 0.8em; opacity: 0.6; font-weight: 500; margin-left: 6px; }' +
+      '.styles-acc-header .chevron { transition: transform 0.3s; }' +
+      '.styles-acc.open .styles-acc-header .chevron { transform: rotate(180deg); }' +
+      '.styles-acc-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }' +
+      '.styles-acc.open .styles-acc-body { max-height: 2000px; }' +
+      '.styles-acc-content { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }' +
 
-    section.append(head);
+      /* Компактная строка стиля */
+      '.style-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }' +
+      '.style-row:hover { background: rgba(128,128,128,0.06); }' +
+      '.style-row.active { border-color: var(--accent-gold); background: var(--accent-gold-dim); }' +
+      '.style-row .dots { display: flex; gap: 3px; flex-shrink: 0; }' +
+      '.style-row .dot { width: 10px; height: 10px; border-radius: 50%; }' +
+      '.style-row .info { flex: 1; min-width: 0; }' +
+      '.style-row .name { font-weight: 600; font-size: 0.9em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+      '.style-row .desc { font-size: 0.72em; opacity: 0.6; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+      '.style-row .active-mark { color: var(--accent-gold); font-size: 1.1em; flex-shrink: 0; }' +
+      '.style-row .actions { display: flex; gap: 4px; flex-shrink: 0; }' +
+      '.style-row .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: transparent; border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; transition: all 0.15s; }' +
+      '.style-row .icon-btn:hover { border-color: var(--accent-gold); color: var(--accent-gold); }' +
+      '.style-row .icon-btn:active { transform: scale(0.9); }' +
 
-    // Тело секции.
-    const body = document.createElement('div');
-    body.className = 'styles-section-body';
+      /* Загрузка */
+      '.styles-import { border: 2px dashed var(--border-subtle); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 12px; }' +
+      '.styles-import:hover { border-color: var(--accent-gold); background: var(--accent-gold-dim); }' +
+      '.styles-import i { font-size: 1.8em; color: var(--accent-gold); display: block; margin-bottom: 6px; }' +
+      '.styles-import .title { font-weight: 600; font-size: 0.9em; }' +
+      '.styles-import .hint { font-size: 0.72em; opacity: 0.6; margin-top: 2px; }' +
 
-    if (items.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'styles-empty';
-      empty.innerHTML = `
-        <i class="ph ph-folder-open"></i>
-        <div class="styles-empty-title">Нет пользовательских стилей.</div>
-        <div class="styles-empty-hint">Загрузи стиль из файла ниже.</div>
-      `;
-      body.append(empty);
+      /* Пусто */
+      '.styles-empty { text-align: center; padding: 20px 10px; opacity: 0.6; font-size: 0.85em; }' +
+      '.styles-empty i { font-size: 2em; color: var(--accent-gold); display: block; margin-bottom: 8px; opacity: 0.5; }' +
+    '</style>';
+
+    var html = css + '<div class="styles-page">';
+    html += '<h2 style="font-family:var(--font-display);font-size:1.8em;margin-bottom:16px;color:var(--accent-gold);display:flex;align-items:center;gap:12px"><i class="ph ph-palette"></i> Стили</h2>';
+
+    // === Встроенные ===
+    html += '<div class="styles-acc ' + (this._expandedBuiltin ? 'open' : '') + '" id="styles-acc-builtin">';
+    html += '<div class="styles-acc-header" data-act="styles.toggleAcc" data-arg="builtin">';
+    html += '<span><i class="ph ph-package"></i> Встроенные <span class="count">(' + builtin.length + ')</span></span>';
+    html += '<i class="ph ph-caret-down chevron"></i>';
+    html += '</div>';
+    html += '<div class="styles-acc-body"><div class="styles-acc-content">';
+    for (var i = 0; i < builtin.length; i++) {
+      html += this._renderStyleRow(builtin[i], current);
+    }
+    html += '</div></div></div>';
+
+    // === Мои стили ===
+    html += '<div class="styles-acc ' + (this._expandedCustom ? 'open' : '') + '" id="styles-acc-custom">';
+    html += '<div class="styles-acc-header" data-act="styles.toggleAcc" data-arg="custom">';
+    html += '<span><i class="ph ph-user"></i> Мои стили <span class="count">(' + custom.length + ')</span></span>';
+    html += '<i class="ph ph-caret-down chevron"></i>';
+    html += '</div>';
+    html += '<div class="styles-acc-body"><div class="styles-acc-content">';
+    if (custom.length === 0) {
+      html += '<div class="styles-empty"><i class="ph ph-folder-open"></i>Нет пользовательских стилей.<br>Загрузи стиль из файла ниже.</div>';
     } else {
-      const list = document.createElement('div');
-      list.className = 'style-list';
-      for (const theme of items) {
-        list.append(buildStyleItem(theme));
+      for (var j = 0; j < custom.length; j++) {
+        html += this._renderStyleRow(custom[j], current, true);
       }
-      body.append(list);
     }
+    html += '</div></div></div>';
 
-    section.append(body);
-    return section;
-  }
+    // === Загрузка ===
+    html += '<div class="styles-import" data-act="dom.click" data-click-id="styleFileInput">';
+    html += '<i class="ph ph-upload-simple"></i>';
+    html += '<div class="title">Загрузить стиль из файла</div>';
+    html += '<div class="hint">JSON с полями id, name, css</div>';
+    html += '</div>';
+    html += '<input type="file" id="styleFileInput" accept=".json,application/json" style="display:none" data-act="styles.onFileSelected" data-arg="event">';
 
-  function buildStyleItem(theme) {
-    const current = themeService.getCurrentTheme();
-    const isActive = theme.id === current;
+    // === Предпросмотр ===
+    html += '<div style="margin-top:20px">';
+    html += '<div style="font-size:0.72em;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-secondary);opacity:0.6;margin-bottom:10px;font-weight:600">Предпросмотр</div>';
+    html += '<div style="background:var(--bg-primary);border-radius:14px;padding:16px;border:1px solid var(--border-subtle)">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">';
+    html += '<div style="display:flex;align-items:center;gap:10px">';
+    html += '<i class="ph ph-star" style="font-size:1.5em;color:var(--accent-gold)"></i>';
+    html += '<div style="font-size:1.5em;font-weight:700;color:var(--accent-gold);line-height:1">15</div>';
+    html += '<div style="font-size:0.7em;opacity:0.6;text-transform:uppercase;letter-spacing:1px">уровень</div>';
+    html += '</div>';
+    html += '<div style="text-align:right;font-size:0.8em"><span style="opacity:0.6">XP </span><strong style="color:var(--accent-gold)">80</strong><span style="opacity:0.5"> / 120</span></div>';
+    html += '</div>';
+    html += '<div style="height:5px;background:rgba(0,0,0,0.3);border-radius:3px;overflow:hidden;border:1px solid var(--border-subtle);margin-top:6px"><div style="height:100%;width:67%;background:linear-gradient(90deg,var(--accent-gold),var(--accent-gold-light));border-radius:3px"></div></div>';
+    html += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px">';
+    html += '<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 4px;text-align:center"><div style="font-size:1.1em;font-weight:700;color:var(--accent-gold);line-height:1">5</div><div style="font-size:0.6em;opacity:0.6;margin-top:2px">🔥 стрик</div></div>';
+    html += '<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 4px;text-align:center"><div style="font-size:1.1em;font-weight:700;color:var(--accent-gold);line-height:1">29</div><div style="font-size:0.6em;opacity:0.6;margin-top:2px">💪 трен.</div></div>';
+    html += '<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 4px;text-align:center"><div style="font-size:1.1em;font-weight:700;color:var(--accent-gold);line-height:1">1200</div><div style="font-size:0.6em;opacity:0.6;margin-top:2px">⚡ XP</div></div>';
+    html += '<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 4px;text-align:center"><div style="font-size:1.1em;font-weight:700;color:var(--accent-gold);line-height:1">15</div><div style="font-size:0.6em;opacity:0.6;margin-top:2px">⭐ ур.</div></div>';
+    html += '</div>';
+    html += '</div></div>';
 
-    const item = document.createElement('div');
-    item.className = 'style-item' + (isActive ? ' active' : '');
-    item.setAttribute('role', 'button');
-    item.setAttribute('tabindex', '0');
-    item.setAttribute('aria-pressed', String(isActive));
+    html += '</div>';
+    screen.innerHTML = html;
+  },
 
-    // Превью-точки.
-    const colors = (Array.isArray(theme.colors) && theme.colors.length)
-      ? theme.colors.slice(0, 3)
-      : ['#888', '#666', '#444'];
-    const dots = document.createElement('div');
-    dots.className = 'preview-dots';
-    for (const c of colors) {
-      const d = document.createElement('div');
-      d.className = 'preview-dot';
-      d.style.background = c;
-      dots.append(d);
+  _renderStyleRow: function(s, current, isCustom) {
+    var esc = (typeof Core !== 'undefined' && Core.utils && Core.utils.escapeHtml)
+      ? Core.utils.escapeHtml
+      : function(t) { return t == null ? '' : String(t); };
+    var active = s.id === current;
+    var html = '<div class="style-row ' + (active ? 'active' : '') + '" data-act="styles.applyStyle" data-arg="' + esc(s.id) + '">';
+    html += '<div class="dots">';
+    for (var i = 0; i < s.colors.length; i++) {
+      html += '<div class="dot" style="background:' + esc(s.colors[i]) + '"></div>';
     }
-
-    const info = document.createElement('div');
-    info.className = 'info';
-    const nm = document.createElement('div');
-    nm.className = 'name';
-    nm.textContent = theme.name;
-    const ds = document.createElement('div');
-    ds.className = 'desc';
-    ds.textContent = theme.description || (theme.custom ? 'Пользовательский стиль' : '');
-    info.append(nm, ds);
-
-    item.append(dots, info);
-
-    if (theme.custom) {
-      const actions = document.createElement('div');
-      actions.className = 'actions';
-
-      if (isActive) {
-        const check = document.createElement('i');
-        check.className = 'ph ph-check-circle style-check';
-        actions.append(check);
-      }
-
-      const expBtn = document.createElement('button');
-      expBtn.type = 'button';
-      expBtn.className = 'icon-btn';
-      expBtn.title = 'Экспорт';
-      expBtn.setAttribute('aria-label', `Экспортировать тему ${theme.name}`);
-      expBtn.innerHTML = '<i class="ph ph-download-simple"></i>';
-      expBtn.addEventListener('click', (e) => { e.stopPropagation(); exportThemeUI(theme.id); });
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'icon-btn';
-      delBtn.title = 'Удалить';
-      delBtn.setAttribute('aria-label', `Удалить тему ${theme.name}`);
-      delBtn.innerHTML = '<i class="ph ph-trash"></i>';
-      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteThemeUI(theme.id, theme.name); });
-
-      actions.append(expBtn, delBtn);
-      item.append(actions);
-    } else if (isActive) {
-      const check = document.createElement('i');
-      check.className = 'ph ph-check-circle style-check';
-      item.append(check);
+    html += '</div>';
+    html += '<div class="info">';
+    html += '<div class="name">' + esc(s.name) + '</div>';
+    html += '<div class="desc">' + esc(s.description || '') + '</div>';
+    html += '</div>';
+    if (active) {
+      html += '<i class="ph ph-check-circle active-mark"></i>';
+    } else if (isCustom) {
+      html += '<div class="actions">';
+      html += '<button class="icon-btn" data-act="styles.exportStyle" data-arg="' + esc(s.id) + '" data-stop="1" title="Экспорт"><i class="ph ph-download-simple"></i></button>';
+      html += '<button class="icon-btn" data-act="styles.deleteStyle" data-arg="' + esc(s.id) + '" data-stop="1" title="Удалить"><i class="ph ph-trash"></i></button>';
+      html += '</div>';
     }
+    html += '</div>';
+    return html;
+  },
 
-    const apply = () => {
-      themeService.applyTheme(theme.id);
-      notify(`Стиль: ${theme.name}`);
-    };
-    item.addEventListener('click', apply);
-    item.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(); }
-    });
+  toggleAcc: function(name) {
+    if (name === 'builtin') {
+      this._expandedBuiltin = !this._expandedBuiltin;
+      var el = document.getElementById('styles-acc-builtin');
+      if (el) el.classList.toggle('open', this._expandedBuiltin);
+    } else if (name === 'custom') {
+      this._expandedCustom = !this._expandedCustom;
+      var el2 = document.getElementById('styles-acc-custom');
+      if (el2) el2.classList.toggle('open', this._expandedCustom);
+    }
+  },
 
-    return item;
-  }
+  applyStyle: function(id) {
+    if (typeof StyleManager === 'undefined') return;
+    StyleManager.applyStyle(id);
+    this.createStylesScreen();
+    if (typeof Notify !== 'undefined') Notify.success('Стиль применён');
+  },
 
-  function renderSections() {
-    const all = themeService.getThemes();
-    const builtin = all.filter((t) => !t.custom);
-    const custom = all.filter((t) => t.custom);
-
-    const wrap = document.createElement('div');
-    wrap.className = 'styles-sections';
-
-    wrap.append(renderSection({ key: 'builtin', icon: 'ph-package', title: 'Встроенные', items: builtin }));
-    wrap.append(renderSection({ key: 'custom', icon: 'ph-user', title: 'Мои стили', items: custom }));
-
-    element.append(wrap);
-  }
-
-  // === Импорт темы (dashed drop-area + скрытый input) ===
-  function renderImportArea() {
-    const wrap = document.createElement('div');
-    wrap.className = 'import-area';
-    wrap.setAttribute('role', 'button');
-    wrap.setAttribute('tabindex', '0');
-    wrap.innerHTML = `
-      <i class="ph ph-upload-simple"></i>
-      <div class="title">Загрузить стиль из файла</div>
-      <div class="hint">JSON с полями id, name, css</div>
-    `;
-
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.style.display = 'none';
-
-    const trigger = () => input.click();
-    wrap.addEventListener('click', trigger);
-    wrap.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger(); }
-    });
-
-    wrap.addEventListener('dragover', (e) => { e.preventDefault(); wrap.classList.add('drag'); });
-    wrap.addEventListener('dragleave', () => wrap.classList.remove('drag'));
-    wrap.addEventListener('drop', (e) => {
-      e.preventDefault();
-      wrap.classList.remove('drag');
-      const f = e.dataTransfer?.files?.[0];
-      if (f) importThemeFile(f);
-    });
-
-    input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
-      if (f) importThemeFile(f);
-      input.value = '';
-    });
-
-    element.append(wrap, input);
-  }
-
-  function importThemeFile(file) {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        const arr = Array.isArray(data) ? data : [data];
-        let imported = 0;
-        const errors = [];
-        for (const item of arr) {
-          if (!item || !item.id || !item.name || !item.css) {
-            errors.push('нужны поля id, name, css');
-            continue;
-          }
-          if (!/^[a-z0-9_-]+$/i.test(item.id)) {
-            errors.push(`id "${item.id}" недопустим`);
-            continue;
-          }
-          try {
-            themeService.saveCustomTheme(item);
-            imported++;
-          } catch (err) {
-            errors.push(err.message);
-          }
+  onFileSelected: function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var self = this;
+    StyleManager.importStyleFromFile(file, function(result) {
+      if (result.ok) {
+        if (typeof Notify !== 'undefined') Notify.success('Импортировано стилей: ' + result.imported);
+        self.createStylesScreen();
+        if (result.errors.length > 0) {
+          setTimeout(function() {
+            if (typeof Notify !== 'undefined') Notify.warn('Ошибки: ' + result.errors.join('; '));
+          }, 500);
         }
-        if (imported > 0) {
-          notify(`Импортировано стилей: ${imported}`, 'success');
-        } else {
-          notify('Не импортировано: ' + (errors[0] || 'неверный формат'), 'error');
-        }
-      } catch (err) {
-        notify('Ошибка JSON: ' + err.message, 'error');
+      } else {
+        if (typeof Notify !== 'undefined') Notify.error('Ошибка: ' + (result.error || result.errors.join('; ')));
       }
-    };
-    reader.onerror = () => notify('Не удалось прочитать файл', 'error');
-    reader.readAsText(file);
-  }
+      e.target.value = '';
+    });
+  },
 
-  function exportThemeUI(id) {
-    const t = themeService.getCustomThemes().find((x) => x.id === id);
-    if (!t) return;
-    const payload = JSON.stringify({
-      id: t.id, name: t.name, description: t.description, colors: t.colors, css: t.css
-    }, null, 2);
-    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+  exportStyle: function(id) {
+    if (typeof StyleManager === 'undefined') return;
+    var json = StyleManager.exportStyle(id);
+    if (!json) return;
+    var blob = new Blob([json], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
     a.href = url;
-    a.download = `style-${t.id}.json`;
+    a.download = 'style-' + id + '.json';
     a.click();
     URL.revokeObjectURL(url);
-    notify('Стиль экспортирован', 'success');
-  }
+    if (typeof Notify !== 'undefined') Notify.success('Стиль экспортирован');
+  },
 
-  function deleteThemeUI(id, name) {
-    if (!confirm(`Удалить стиль «${name}»?`)) return;
-    const ok = themeService.deleteCustomTheme(id);
-    if (ok) notify('Стиль удалён', 'success');
-  }
-
-  // === Живое превью: уровень + XP-бар + метрики-стрип ===
-  function renderPreview() {
-    const label = document.createElement('div');
-    label.className = 'section-label';
-    label.textContent = 'Предпросмотр';
-
-    const wrap = document.createElement('div');
-    wrap.className = 'styles-preview';
-
-    const lvl = gamificationService ? (gamificationService.getState().level || 1) : 1;
-    const xp = gamificationService ? (gamificationService.getState().xp || 0) : 0;
-    const need = gamificationService ? gamificationService.xpForLevel(lvl) : 100;
-    const pct = need > 0 ? Math.min(100, Math.round((xp / need) * 100)) : 0;
-    const streak = gamificationService ? (gamificationService.getState().streak || 0) : 0;
-    const workouts = gamificationService ? (gamificationService.getState().workoutsCompleted || 0) : 0;
-
-    const cardLvl = document.createElement('div');
-    cardLvl.className = 'card sp-card';
-    cardLvl.innerHTML = `
-      <div class="sp-lvl-top">
-        <div class="sp-lvl-left">
-          <i class="ph ph-star"></i>
-          <div class="sp-lvl-num">${lvl}</div>
-          <div class="sp-lvl-label">уровень</div>
-        </div>
-        <div class="sp-xp">XP <strong>${xp}</strong><span> / ${need}</span></div>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-    `;
-    wrap.append(cardLvl);
-
-    const metrics = document.createElement('div');
-    metrics.className = 'metrics-row';
-    metrics.innerHTML = `
-      <div class="metric-mini"><div class="val">${streak}</div><div class="lbl">🔥 стрик</div></div>
-      <div class="metric-mini"><div class="val">${workouts}</div><div class="lbl">💪 трен.</div></div>
-      <div class="metric-mini"><div class="val">${xp}</div><div class="lbl">⚡ XP</div></div>
-      <div class="metric-mini"><div class="val">${lvl}</div><div class="lbl">⭐ ур.</div></div>
-    `;
-    wrap.append(metrics);
-
-    label.append(wrap);
-    element.append(label);
-  }
-
-  // Полная перерисовка экрана (при смене темы / изменении списка кастомных).
-  // Состояние свёрнутости хранится в замыкании collapsed, поэтому не теряется.
-  // ВАЖНО: очищаем element целиком, иначе при множественных theme:changed
-  // (переключение тем подряд) старые секции/превью накапливаются в DOM.
-  function rerenderAll() {
-    element.innerHTML = '';
-    renderHeader();
-    renderSections();
-    renderImportArea();
-    renderPreview();
-  }
-
-  // === Сборка ===
-  renderHeader();
-  renderSections();
-  renderImportArea();
-  renderPreview();
-
-  unsubs.push(
-    events.on('theme:changed', () => rerenderAll()),
-    events.on('theme:list-changed', () => rerenderAll())
-  );
-
-  return {
-    element,
-    destroy() {
-      for (const unsub of unsubs) {
-        if (typeof unsub === 'function') unsub();
-      }
-      element.remove();
+  deleteStyle: function(id) {
+    if (!confirm('Удалить стиль "' + id + '"?')) return;
+    if (typeof StyleManager !== 'undefined') {
+      StyleManager.deleteCustomStyle(id);
+      this.createStylesScreen();
+      if (typeof Notify !== 'undefined') Notify.success('Стиль удалён');
     }
-  };
+  }
+};
+
+  return StylesModule;
 }

@@ -1,231 +1,117 @@
-/* Базовые стили Fitness Elite */
+/* styles/base.css */
+/* Только базовые переменные и сброс. Визуал компонентов — в styles/builtin/*.css */
 
-* {
-  box-sizing: border-box;
+:root {
+  /* === Фоны === */
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #151520;
+  --bg-card: rgba(255, 255, 255, 0.03);
+  --bg-glass: rgba(255, 255, 255, 0.05);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-input: #0a0a0f;
+
+  /* === Текст === */
+  --text-primary: #ffffff;
+  --text-secondary: #a0a0b0;
+  --text-muted: #6a6a7a;
+  --text-on-accent: #000000;
+
+  /* === Акценты === */
+  --accent-gold: #d4af37;
+  --accent-gold-light: #f4d03f;
+  --accent-gold-dim: rgba(212, 175, 55, 0.15);
+  --accent-success: #4ade80;
+  --accent-error: #f87171;
+  --accent-warning: #fbbf24;
+  --accent-info: #60a5fa;
+  --accent-neon: #60a5fa;
+
+  /* === Границы (общие) === */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-gold: rgba(212, 175, 55, 0.3);
+  --border-strong: rgba(255, 255, 255, 0.15);
+
+  /* === Тени (общие) === */
+  --shadow-gold: 0 0 40px rgba(212, 175, 55, 0.2);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.2);
+  --shadow-modal: 0 10px 40px rgba(0, 0, 0, 0.5);
+
+  /* === Радиусы === */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 100px;
+
+  /* === Шрифты === */
+  --font-primary: 'Inter', sans-serif;
+  --font-display: 'Playfair Display', serif;
+
+  /* === Переходы === */
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* === Сайдбар === */
+  --sidebar-width: 320px;
+
+  /* === Фон страницы === */
+  --body-bg-image:
+    radial-gradient(circle at 20% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 50%);
+}
+
+/* === Сброс и база === */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
   margin: 0;
-  padding: 0;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-html,
-body {
-  min-height: 100%;
-}
-
-body {
   min-height: 100vh;
-  min-height: 100dvh;
-
-  background-color: var(--color-bg);
-  background-image: var(--body-bg-image);
-
-  color: var(--color-text);
-  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
   font-size: 16px;
-  line-height: 1.45;
-
   overflow-x: hidden;
-
-  /* Нативные контролы (выпадающие списки <option>, календарь date-picker,
-     скроллбары) рендерятся браузером. Без color-scheme они белые даже в тёмной
-     теме. Тема может переопределить через --color-scheme. */
-  color-scheme: var(--color-scheme, dark);
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+  transition: background 0.3s, color 0.3s;
+  background-image: var(--body-bg-image);
 }
 
-/* Формы */
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
+/* === Формы (база, цвета — в стилях) === */
+select,
+input[type="text"],
+input[type="number"],
+input[type="time"],
+input[type="date"],
+input[type="email"],
+textarea {
+  font-family: var(--font-primary);
 }
+select:focus, input:focus, textarea:focus { outline: none; }
 
-button {
-  cursor: pointer;
+/* === Скроллбар === */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--accent-gold); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-gold-light); }
+
+/* === Утилиты === */
+.text-small { font-size: 0.85em; opacity: 0.7; color: var(--text-secondary); }
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.4s ease-out; }
+
+/* === Анимации (общие) === */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shimmer { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.05); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes achBounce {
+  0% { transform: scale(0) rotate(-180deg); }
+  60% { transform: scale(1.3) rotate(10deg); }
+  100% { transform: scale(1) rotate(0); }
 }
-
-/* Нативным контролам задаём тёмный фон, иначе браузер рисует их белыми. */
-input,
-textarea,
-select {
-  outline: none;
-  background: var(--color-bg);
-  color: var(--color-text);
+@keyframes particleFall {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(100vh) scale(0); opacity: 0; }
 }
-
-/* <option> в выпадающем списке браузер рисует сам — фиксируем тёмный фон и
-   светлый текст, иначе список будет белым. */
-option {
-  background: var(--color-bg-secondary, #151520);
-  color: var(--color-text, #fff);
-}
-
-select:not([multiple]):not([size]) {
-  /* Стрелка-каретка в тёмных темах должна быть светлой. */
-  color: var(--color-text);
-}
-
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-/* Ссылки */
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Заголовки */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-/* Списки */
-
-ul,
-ol {
-  list-style: none;
-}
-
-/* Изображения */
-
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
-
-/* Иконки Phosphor */
-
-.ph,
-.ph-fill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  font-size: 1.1em;
-  line-height: 1;
-
-  flex: 0 0 auto;
-}
-
-/* Скроллбар */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-bg);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-accent);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-accent-light);
-}
-
-/* Утилиты */
-
-.text-small {
-  font-size: 0.85em;
-
-  color: var(--color-text-secondary);
-}
-
-.text-muted {
-  color: var(--color-text-muted);
-}
-
-.text-accent {
-  color: var(--color-accent);
-}
-
-/* Анимации */
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes shimmer {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.7;
-    transform: scale(1.05);
-  }
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-/* Уменьшение анимаций */
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

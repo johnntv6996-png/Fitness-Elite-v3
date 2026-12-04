@@ -1,9 +1,8 @@
-/* styles/themes/material.css */
+/* styles/builtin/material.css */
 /* Материал — светлый, мягкие тени, фиолетовый акцент, pill-кнопки */
 
 /* === База === */
 body[data-style="material"] {
-  --color-scheme: light;
   --bg-primary: #f5f5f7;
   --bg-secondary: #ffffff;
   --bg-card: #fffbfe;

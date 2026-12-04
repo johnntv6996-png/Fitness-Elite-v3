@@ -1,168 +1,195 @@
 // services/theme-service.js
-// Рефакторинг vs v3:
-// - Добавлены кастомные темы: saveCustomTheme/getCustomThemes/deleteCustomTheme/
-//   exportThemes/importThemes (как в reference core/styles.js).
-// - applyTheme инжектит <style id="ft-custom-style"> для custom-CSS тем.
-// - getCurrentTheme проверяет и builtin, и custom.
+// Перенос core/styles.js (StyleManager) из reference в сервис.
+// Логика не изменена: встроенные темы + пользовательские (импорт/экспорт
+// JSON, кастомный CSS), выбор хранится в localStorage (ft_ui_style).
+// Отличия: ES-модуль, DI (storage/diagnostics/events), вместо прямого
+// localStorage — обёртка Storage с теми же ключами, эмитит 'theme:changed'.
 
-export const BUILTIN_THEMES = Object.freeze([
-  { id: 'default', name: 'Premium Dark', description: 'Тёмная, золото, мягкие тени', colors: ['#0a0a0f', '#d4af37', '#151520'] },
-  { id: 'light-classic', name: 'Premium Light', description: 'Светлая, золото', colors: ['#f5f2eb', '#a67c00', '#ebe7dd'] },
-  { id: 'cyber', name: 'Киберпанк', description: 'Жёлтый и чёрный, резкие углы', colors: ['#0a0a0a', '#f0ff00', '#111111'] },
-  { id: 'glass', name: 'Стекло', description: 'Blur и полупрозрачность', colors: ['#0a0a15', '#4a9eff', '#8a5cff'] },
-  { id: 'material', name: 'Материал', description: 'Светлая, мягкие тени, pill-кнопки', colors: ['#f5f5f7', '#6750a4', '#ffffff'] },
-  { id: 'minimal', name: 'Минимализм', description: 'Чёрно-белый, без теней', colors: ['#fafaf7', '#1a1a1a', '#ffffff'] },
-  { id: 'neon', name: 'Неон', description: 'Циан + маджента, свечение', colors: ['#05050a', '#00e5ff', '#ff2bd6'] }
-]);
+export const BUILTIN_STYLES = [
+  { id: 'default', name: 'Premium Dark', description: 'Тёмная, как была изначально', colors: ['#0a0a0f', '#d4af37', '#4ade80'] },
+  { id: 'light-classic', name: 'Premium Light', description: 'Светлая, как была изначально', colors: ['#f5f2eb', '#a67c00', '#16a34a'] },
+  { id: 'neon', name: 'Неон', description: 'Киберпанк, свечение', colors: ['#00e5ff', '#ff2bd6', '#b4ff39'] },
+  { id: 'minimal', name: 'Минимализм', description: 'Чисто, много воздуха', colors: ['#1a1a1a', '#666', '#ccc'] },
+  { id: 'cyber', name: 'Киберпанк', description: 'Жёлтый, резкие углы', colors: ['#f0ff00', '#ff2d55', '#00e5ff'] },
+  { id: 'material', name: 'Материал', description: 'Мягкие тени, скругления', colors: ['#6750a4', '#7f67be', '#b0a0d0'] },
+  { id: 'glass', name: 'Стекло', description: 'Полупрозрачность, blur', colors: ['#4a9eff', '#8a5cff', '#5ec8ff'] }
+];
 
-const CUSTOM_STYLE_ELEMENT_ID = 'ft-custom-style';
-const CUSTOM_THEMES_KEY = 'custom_themes';
+const STYLE_KEY = 'ui_style';        // ft_ui_style
+const CUSTOM_KEY = 'ui_custom_styles'; // ft_ui_custom_styles
+const DEFAULT_STYLE = 'default';
 
 export class ThemeService {
   #storage;
   #events;
   #diagnostics;
+  #styleCache = {};
 
   constructor({ storage, events, diagnostics } = {}) {
     if (!storage) throw new Error('ThemeService: storage is required');
-    if (!events) throw new Error('ThemeService: events is required');
-    if (!diagnostics) throw new Error('ThemeService: diagnostics is required');
-
     this.#storage = storage;
-    this.#events = events;
-    this.#diagnostics = diagnostics;
+    this.#events = events ?? null;
+    this.#diagnostics = diagnostics ?? null;
   }
 
-  getThemes() {
-    return [...BUILTIN_THEMES, ...this.getCustomThemes()];
+  /* ---------- Пользовательские стили ---------- */
+
+  getCustomStyles() {
+    const arr = this.#storage.get(CUSTOM_KEY);
+    return Array.isArray(arr) ? arr : [];
   }
 
-  getCustomThemes() {
-    const list = this.#storage.get(CUSTOM_THEMES_KEY);
-    return Array.isArray(list) ? list : [];
+  #saveCustomStyles(arr) {
+    this.#storage.set(CUSTOM_KEY, arr || []);
   }
 
-  /**
-   * Сохранить кастомную тему. Тема должна иметь id, name и css (строка CSS).
-   */
-  saveCustomTheme(theme) {
-    if (!theme || typeof theme !== 'object') {
-      throw new Error('ThemeService: theme is required');
+  getAllStyles() {
+    const custom = this.getCustomStyles();
+    const all = BUILTIN_STYLES.map((b) => ({
+      id: b.id, name: b.name, description: b.description, colors: b.colors, builtin: true
+    }));
+    for (const c of custom) {
+      all.push({
+        id: c.id, name: c.name,
+        description: c.description || 'Пользовательский стиль',
+        colors: c.colors || ['#888', '#666', '#444'],
+        builtin: false
+      });
     }
-    const id = String(theme.id || '').trim();
-    const name = String(theme.name || '').trim();
-    if (!id || !name) {
-      throw new Error('ThemeService: custom theme id and name are required');
+    return all;
+  }
+
+  #getCustomCss(id) {
+    if (this.#styleCache[id]) return this.#styleCache[id];
+    const custom = this.getCustomStyles();
+    for (const c of custom) {
+      if (c.id === id) {
+        this.#styleCache[id] = c.css;
+        return c.css;
+      }
     }
-    if (BUILTIN_THEMES.some((t) => t.id === id)) {
-      throw new Error(`ThemeService: cannot override builtin theme "${id}"`);
+    return null;
+  }
+
+  /* ---------- Применение ---------- */
+
+  applyStyle(id) {
+    if (!id) id = DEFAULT_STYLE;
+    document.body.setAttribute('data-style', id);
+
+    // Поддержка старого body.light-theme для light-classic
+    if (id === 'light-classic') document.body.classList.add('light-theme');
+    else document.body.classList.remove('light-theme');
+
+    const css = this.#getCustomCss(id);
+    let styleEl = document.getElementById('ft-custom-style');
+    if (css) {
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'ft-custom-style';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = css;
+    } else if (styleEl) {
+      styleEl.textContent = '';
     }
 
-    const normalized = {
-      id,
-      name,
-      description: String(theme.description ?? '').trim(),
-      colors: Array.isArray(theme.colors) ? theme.colors.slice(0, 3) : [],
-      css: String(theme.css ?? '').trim(),
-      custom: true,
-      createdAt: theme.createdAt || new Date().toISOString()
+    this.#storage.set(STYLE_KEY, id);
+    this.#events?.emit('theme:changed', { id });
+    this.#diagnostics?.info('theme', 'Стиль применён', { id });
+  }
+
+  getCurrentStyle() {
+    return this.#storage.get(STYLE_KEY) || DEFAULT_STYLE;
+  }
+
+  /** Применить сохранённый стиль (вызывается при старте приложения). */
+  applySavedStyle() {
+    this.applyStyle(this.getCurrentStyle());
+  }
+
+  /* ---------- Импорт / экспорт ---------- */
+
+  importStyleFromJSON(jsonText) {
+    let data;
+    try {
+      data = JSON.parse(jsonText);
+    } catch (e) {
+      return { ok: false, error: 'Ошибка парсинга JSON: ' + e.message };
+    }
+
+    const arr = Array.isArray(data) ? data : [data];
+    let imported = 0;
+    const errors = [];
+    const custom = this.getCustomStyles();
+
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (!item || !item.id || !item.name || !item.css) {
+        errors.push(`Элемент ${i + 1}: нужны поля id, name, css`);
+        continue;
+      }
+      if (!/^[a-z0-9_-]+$/i.test(item.id)) {
+        errors.push(`Элемент ${i + 1}: id может содержать только латиницу, цифры, _, -`);
+        continue;
+      }
+      if (BUILTIN_STYLES.some((b) => b.id === item.id)) {
+        errors.push(`Элемент ${i + 1}: id "${item.id}" совпадает со встроенным`);
+        continue;
+      }
+
+      const entry = {
+        id: item.id, name: item.name,
+        description: item.description || '',
+        colors: item.colors || ['#888', '#666', '#444'],
+        css: item.css, addedAt: Date.now()
+      };
+
+      const idx = custom.findIndex((c) => c.id === item.id);
+      if (idx !== -1) custom[idx] = entry;
+      else custom.push(entry);
+      this.#styleCache[item.id] = item.css;
+      imported++;
+    }
+
+    this.#saveCustomStyles(custom);
+    return { ok: imported > 0, imported, errors };
+  }
+
+  importStyleFromFile(file, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = this.importStyleFromJSON(e.target.result);
+      if (callback) callback(result);
     };
-
-    const list = this.getCustomThemes().filter((t) => t.id !== id);
-    list.push(normalized);
-    this.#storage.set(CUSTOM_THEMES_KEY, list);
-
-    this.#diagnostics.info('theme', 'Custom theme saved', { id });
-    this.#events.emit('theme:list-changed', { customCount: list.length });
-    return normalized;
+    reader.onerror = () => {
+      if (callback) callback({ ok: false, error: 'Ошибка чтения файла' });
+    };
+    reader.readAsText(file);
   }
 
-  deleteCustomTheme(id) {
-    const list = this.getCustomThemes();
-    const next = list.filter((t) => t.id !== id);
-    if (next.length === list.length) return false;
-
-    // Проверяем активность ДО удаления из storage: getCurrentTheme()
-    // опирается на getCustomThemes(), и после storage.set ниже он уже не
-    // найдёт удаляемую тему и вернёт 'default' — условие не сработает,
-    // и применённая кастомная тема (data-style + <style>) не откатится.
-    const wasActive = this.getCurrentTheme() === id;
-
-    this.#storage.set(CUSTOM_THEMES_KEY, next);
-    if (wasActive) {
-      this.applyTheme('default');
-    }
-    this.#events.emit('theme:list-changed', { customCount: next.length });
+  deleteCustomStyle(id) {
+    const custom = this.getCustomStyles();
+    const filtered = custom.filter((c) => c.id !== id);
+    if (filtered.length === custom.length) return false;
+    this.#saveCustomStyles(filtered);
+    delete this.#styleCache[id];
+    if (this.getCurrentStyle() === id) this.applyStyle(DEFAULT_STYLE);
     return true;
   }
 
-  exportThemes() {
-    return {
-      app: 'FITNESS_ELITE_V3',
-      type: 'themes_backup',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      builtin: BUILTIN_THEMES,
-      custom: this.getCustomThemes(),
-      current: this.getCurrentTheme()
-    };
-  }
-
-  importThemes(payload, { replace = false } = {}) {
-    if (!payload || payload.app !== 'FITNESS_ELITE_V3' || payload.type !== 'themes_backup') {
-      throw new Error('ThemeService: invalid themes backup');
+  exportStyle(id) {
+    const custom = this.getCustomStyles();
+    for (const c of custom) {
+      if (c.id === id) {
+        return JSON.stringify({
+          id: c.id, name: c.name,
+          description: c.description,
+          colors: c.colors,
+          css: c.css
+        }, null, 2);
+      }
     }
-    const incoming = Array.isArray(payload.custom) ? payload.custom : [];
-    const list = replace ? [] : this.getCustomThemes();
-    for (const t of incoming) {
-      const idx = list.findIndex((x) => x.id === t.id);
-      if (idx >= 0) list[idx] = t;
-      else list.push(t);
-    }
-    this.#storage.set(CUSTOM_THEMES_KEY, list);
-    this.#events.emit('theme:list-changed', { customCount: list.length });
-    return list.length;
-  }
-
-  getCurrentTheme() {
-    const saved = this.#storage.get('theme');
-    const isBuiltin = BUILTIN_THEMES.some((t) => t.id === saved);
-    const isCustom = this.getCustomThemes().some((t) => t.id === saved);
-    return isBuiltin || isCustom ? saved : 'default';
-  }
-
-  applyTheme(themeId) {
-    const all = this.getThemes();
-    const theme = all.find((t) => t.id === themeId);
-    const targetId = theme ? themeId : 'default';
-
-    document.body.setAttribute('data-style', targetId);
-    this.#storage.set('theme', targetId);
-
-    // Инжектим/обновляем custom-CSS если тема кастомная
-    this.#applyCustomCss(theme);
-
-    this.#diagnostics.info('theme', 'Theme applied', { themeId: targetId });
-    this.#events.emit('theme:changed', { themeId: targetId });
-
-    return targetId;
-  }
-
-  #applyCustomCss(theme) {
-    const existing = document.getElementById(CUSTOM_STYLE_ELEMENT_ID);
-    const css = theme?.custom ? String(theme.css || '').trim() : '';
-
-    if (!css) {
-      existing?.remove();
-      return;
-    }
-
-    let el = existing;
-    if (!el) {
-      el = document.createElement('style');
-      el.id = CUSTOM_STYLE_ELEMENT_ID;
-      document.head.append(el);
-    }
-    el.textContent = css;
+    return null;
   }
 }

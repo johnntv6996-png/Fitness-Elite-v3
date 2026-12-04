@@ -1,375 +1,358 @@
 // modules/plan-page.js
-// Недельный план тренировок: 7 дней с аккордеоном, добавление/редактирование/
-// удаление/перемещение упражнений. Модалка через createModal.
-// Верстка по макету визуал/plan: бейджи дней (Пн/Вт/...), статус «Не настроено»,
-// активный день с градиентным бейджем + зелёной точкой, секции «Группа мышц»/
-// «Упражнения», кнопки «Добавить из базы» и «Сохранить план», футер-подсказка.
+// Перенос modules/plan.js из reference (v1.0) в архитектуру active.
+// Тело модуля (данные, рендер, обработчики) сохранено дословно; изменения
+// только в обвязке:
+// - IIFE-глобал → ES-модуль с фабрикой createPlanPage(ctx) и DI-контекстом.
+// - Глобальные Core/CoreData/Events/FTStorage/Notify/Logger/Profile из
+//   reference получают локальные реализации из ctx (мост ниже), поэтому
+//   typeof-проверки в теле модуля продолжают работать.
+// - Core.addNavButton/registerScreen/navigate → мост на layout
+//   (навигация строится из массива маршрутов в main.js).
+// - Inline onclick/oninput/onchange/onerror заменены на data-act="plan.method"
+//   + делегирование (core/actions.js); window-глобалы не используются,
+//   кросс-модульные ссылки идут через ctx.modules (ленивый Proxy).
 
-import { createButton } from '../ui/primitives/button.js';
-import { createInput } from '../ui/primitives/input.js';
-import { createSelect } from '../ui/primitives/form.js';
-import { createModal } from '../ui/primitives/modal.js';
-import { showToast } from '../ui/primitives/toast.js';
-import { DAY_NAMES_LIST, DAY_SHORT_LIST, getTodayIndex } from '../core/math.js';
+import * as coreUtils from '../core/utils.js';
 
-export function createPlanPage({
-  planService,
-  exerciseService,
-  events,
-  diagnostics,
-  confirmation,
-  toastHost
-} = {}) {
-  if (!planService) throw new Error('PlanPage: planService is required');
-  if (!exerciseService) throw new Error('PlanPage: exerciseService is required');
-  if (!events) throw new Error('PlanPage: events is required');
-  if (!confirmation) throw new Error('PlanPage: confirmation is required');
+export function createPlanPage(ctx) {
+  const { dataService, events, notify, diagnostics, layout } = ctx;
 
-  const element = document.createElement('section');
-  element.className = 'plan-page';
-
-  const unsubs = [];
-  const openDays = new Set([getTodayIndex()]); // сегодня открыт по умолчанию
-  let exerciseCache = null;
-
-  function notify(message, variant = 'info') {
-    if (toastHost) showToast(toastHost, message, { variant });
-  }
-
-  async function loadExercises() {
-    if (!exerciseCache) {
-      exerciseCache = await exerciseService.getAll();
-    }
-    return exerciseCache;
-  }
-
-  function renderHeader() {
-    const title = document.createElement('h1');
-    title.className = 'page-title plan-title';
-    title.innerHTML = '<i class="ph ph-calendar-check"></i> План тренировок';
-
-    const hint = document.createElement('p');
-    hint.className = 'page-hint';
-    hint.innerHTML = '<i class="ph ph-info"></i> Нажми на день, чтобы раскрыть и настроить упражнения';
-
-    element.append(title, hint);
-  }
-
-  function renderDays() {
-    const plan = planService.getPlan();
-    const todayIdx = getTodayIndex();
-
-    const escapeHtml = (s) => String(s ?? '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-
-    for (let i = 0; i < 7; i++) {
-      const isToday = i === todayIdx;
-      const isOpen = openDays.has(i);
-      const dayData = plan[i];
-      const hasContent = dayData.exercises.length > 0 || dayData.muscleGroup;
-
-      const card = document.createElement('div');
-      // Открытый день = «активный» по макету: лаймовая рамка + свечение.
-      card.className = 'plan-day-card' + (isOpen ? ' active' : '');
-
-      // --- Шапка карточки ---
-      const header = document.createElement('div');
-      header.className = 'plan-day-header';
-      header.setAttribute('role', 'button');
-      header.setAttribute('tabindex', '0');
-      header.setAttribute('aria-expanded', String(isOpen));
-
-      // Бейдж с аббревиатурой дня.
-      const badge = document.createElement('div');
-      badge.className = 'plan-day-badge';
-      badge.textContent = DAY_SHORT_LIST[i];
-
-      // Блок названия + статуса.
-      const titleBlock = document.createElement('div');
-      titleBlock.className = 'plan-day-title-block';
-
-      const titleRow = document.createElement('div');
-      titleRow.className = 'plan-day-title-row';
-      const titleEl = document.createElement('span');
-      titleEl.className = 'plan-day-title';
-      titleEl.textContent = DAY_NAMES_LIST[i];
-      titleRow.append(titleEl);
-      // Зелёная точка-индикатор у активного (открытого) дня.
-      if (isOpen) {
-        const dot = document.createElement('span');
-        dot.className = 'plan-day-dot';
-        dot.title = 'Активный день';
-        titleRow.append(dot);
-      }
-
-      const statusEl = document.createElement('div');
-      statusEl.className = 'plan-day-status';
-      if (hasContent) {
-        const mg = dayData.muscleGroup ? escapeHtml(dayData.muscleGroup) : null;
-        const count = dayData.exercises.length;
-        statusEl.innerHTML = `<i class="ph ph-info"></i> ${mg ? mg + (count ? ' · ' + count + ' упр.' : '') : (count ? count + ' упр.' : 'Не настроено')}`;
-      } else {
-        statusEl.innerHTML = '<i class="ph ph-info"></i> Не настроено';
-      }
-
-      titleBlock.append(titleRow, statusEl);
-
-      // Шеврон.
-      const caret = document.createElement('i');
-      caret.className = `ph plan-day-caret ${isOpen ? 'ph-caret-up' : 'ph-caret-down'}`;
-      caret.setAttribute('aria-hidden', 'true');
-
-      header.append(badge, titleBlock, caret);
-      const toggle = () => {
-        if (openDays.has(i)) openDays.delete(i);
-        else openDays.add(i);
-        rerender();
-      };
-      header.addEventListener('click', toggle);
-      header.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-      });
-
-      card.append(header);
-
-      // --- Тело карточки ---
-      const body = document.createElement('div');
-      body.className = 'plan-day-body';
-
-      // Секция «Группа мышц».
-      const mgSection = document.createElement('div');
-      mgSection.className = 'plan-section';
-      const mgLabel = document.createElement('div');
-      mgLabel.className = 'plan-section-label';
-      mgLabel.innerHTML = '<i class="ph ph-target"></i> Группа мышц:';
-      const mgInput = document.createElement('input');
-      mgInput.type = 'text';
-      mgInput.className = 'input plan-muscle-input';
-      mgInput.value = dayData.muscleGroup || '';
-      mgInput.placeholder = 'Например: Грудь + Трицепс';
-      mgInput.addEventListener('input', () => {
-        planService.setDayMuscleGroup(i, mgInput.value);
-        updateDayStatus(i);
-      });
-      const mgHint = document.createElement('div');
-      mgHint.className = 'plan-section-hint';
-      mgHint.innerHTML = '<i class="ph ph-info"></i> Какая группа мышц тренируется';
-      mgSection.append(mgLabel, mgInput, mgHint);
-      body.append(mgSection);
-
-      // Секция «Упражнения».
-      const exSection = document.createElement('div');
-      exSection.className = 'plan-section';
-      const exLabel = document.createElement('div');
-      exLabel.className = 'plan-section-label';
-      exLabel.innerHTML = '<i class="ph ph-barbell"></i> Упражнения:';
-      exSection.append(exLabel);
-
-      if (dayData.exercises.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'plan-empty';
-        empty.textContent = 'Нет упражнений. Добавь первое!';
-        exSection.append(empty);
-      } else {
-        const list = document.createElement('div');
-        list.className = 'plan-ex-list';
-        for (let j = 0; j < dayData.exercises.length; j++) {
-          list.append(renderExerciseRow(i, j, dayData.exercises[j], dayData.exercises.length));
-        }
-        exSection.append(list);
-      }
-      body.append(exSection);
-
-      // Кнопка «Добавить из базы» — циан рамка, на всю ширину.
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'plan-action-btn plan-action-btn--accent';
-      addBtn.innerHTML = '<i class="ph ph-plus-circle"></i> Добавить из базы';
-      addBtn.addEventListener('click', () => openExerciseModal(i, null));
-      body.append(addBtn);
-
-      // Кнопка «Сохранить план» — лайм рамка, на всю ширину.
-      const saveBtn = document.createElement('button');
-      saveBtn.type = 'button';
-      saveBtn.className = 'plan-action-btn plan-action-btn--lime';
-      saveBtn.innerHTML = '<i class="ph ph-floppy-disk"></i> Сохранить план';
-      saveBtn.addEventListener('click', () => {
-        // План сохраняется автоматически при вводе, кнопка даёт явный фидбек.
-        notify('План сохранён', 'success');
-      });
-      body.append(saveBtn);
-
-      card.append(body);
-      element.append(card);
-    }
-
-    // Футер-подсказка.
-    const footer = document.createElement('div');
-    footer.className = 'plan-footer';
-    footer.innerHTML = '<i class="ph ph-clock"></i> Изменения сохраняются автоматически при вводе';
-    element.append(footer);
-  }
-
-  // Обновляет строку статуса дня без полной перерисовки (для поля muscleGroup).
-  function updateDayStatus(i) {
-    const plan = planService.getPlan();
-    const dayData = plan[i];
-    const statusEl = element.querySelectorAll('.plan-day-card')[i]?.querySelector('.plan-day-status');
-    if (!statusEl) return;
-    const hasContent = dayData.exercises.length > 0 || dayData.muscleGroup;
-    if (hasContent) {
-      const mg = dayData.muscleGroup ? dayData.muscleGroup : null;
-      const count = dayData.exercises.length;
-      statusEl.innerHTML = `<i class="ph ph-info"></i> ${mg ? mg + (count ? ' · ' + count + ' упр.' : '') : (count ? count + ' упр.' : 'Не настроено')}`;
-    } else {
-      statusEl.innerHTML = '<i class="ph ph-info"></i> Не настроено';
-    }
-  }
-
-  function renderExerciseRow(dayIdx, exIdx, item, listLen) {
-    const row = document.createElement('div');
-    row.className = 'plan-ex';
-
-    const info = document.createElement('div');
-    info.className = 'plan-ex-info';
-    const name = document.createElement('div');
-    name.className = 'plan-ex-name';
-    name.textContent = item.name || 'Удалённое упражнение';
-    const meta = document.createElement('div');
-    meta.className = 'plan-ex-meta';
-    const unit = item.isTimer ? 'сек' : 'повт.';
-    meta.textContent = `${item.sets || 3} подх. × ${item.reps || 10} ${unit}`;
-    info.append(name, meta);
-
-    const actions = document.createElement('div');
-    actions.className = 'plan-ex-actions';
-    const upBtn = createButton({ variant: 'secondary', icon: 'ph-arrow-up', ariaLabel: 'Вверх', onClick: () => { planService.moveExercise(dayIdx, exIdx, -1); } });
-    upBtn.disabled = exIdx === 0;
-    const downBtn = createButton({ variant: 'secondary', icon: 'ph-arrow-down', ariaLabel: 'Вниз', onClick: () => { planService.moveExercise(dayIdx, exIdx, 1); } });
-    downBtn.disabled = exIdx === listLen - 1;
-    actions.append(
-      upBtn,
-      downBtn,
-      createButton({ variant: 'secondary', icon: 'ph-pencil-simple', ariaLabel: 'Изменить', onClick: () => openExerciseModal(dayIdx, exIdx) }),
-      createButton({ variant: 'danger', icon: 'ph-trash', ariaLabel: 'Удалить', onClick: () => removeExercise(dayIdx, exIdx) })
-    );
-
-    row.append(info, actions);
-    return row;
-  }
-
-  async function openExerciseModal(dayIdx, exIdx) {
-    const exercises = await loadExercises();
-    if (!exercises.length) {
-      notify('Сначала добавь упражнения в разделе «Упражнения»', 'warning');
-      return;
-    }
-
-    const plan = planService.getPlan();
-    const isEdit = exIdx !== null && exIdx !== undefined;
-    const current = isEdit
-      ? plan[dayIdx].exercises[exIdx]
-      : { exId: exercises[0].id, sets: 3, reps: exercises[0].timer > 0 ? exercises[0].timer : 10, isTimer: exercises[0].timer > 0 };
-
-    const options = exercises.map((ex) => ({
-      value: ex.id,
-      label: ex.name,
-      disabled: false
-    }));
-
-    const selectEl = createSelect({
-      options,
-      value: current.exId,
-      label: 'Упражнение',
-      name: 'exId'
-    });
-    const selectInput = selectEl.tagName === 'LABEL' ? selectEl.querySelector('select') : selectEl;
-
-    const setsInput = createInput({ label: 'Подходы', type: 'number', value: String(current.sets || 3), min: 1, max: 20, name: 'sets' });
-    const setsEl = setsInput.tagName === 'LABEL' ? setsInput.querySelector('input') : setsInput;
-
-    const repsWrap = createInput({ label: current.isTimer ? 'Время (сек)' : 'Повторения', type: 'number', value: String(current.reps || 10), min: 1, max: 999, name: 'reps' });
-    const repsEl = repsWrap.tagName === 'LABEL' ? repsWrap.querySelector('input') : repsWrap;
-    const repsLabelEl = repsWrap.tagName === 'LABEL' ? repsWrap.querySelector('.field-label') : null;
-
-    selectInput.addEventListener('change', () => {
-      const ex = exercises.find((e) => e.id === selectInput.value);
-      const isTimer = ex?.timer > 0;
-      if (repsLabelEl) repsLabelEl.textContent = isTimer ? 'Время (сек)' : 'Повторения';
-      if (!isEdit && isTimer) repsEl.value = String(ex.timer);
-    });
-
-    const form = document.createElement('div');
-    form.className = 'form';
-    form.append(selectEl, setsInput, repsWrap);
-
-    const modal = createModal({
-      title: isEdit ? 'Редактировать упражнение' : `${DAY_NAMES_LIST[dayIdx]} — добавить`,
-      content: form,
-      actions: [
-        createButton({
-          label: 'Сохранить',
-          variant: 'primary',
-          icon: 'ph-floppy-disk',
-          onClick: () => {
-            const ex = exercises.find((e) => e.id === selectInput.value);
-            const entry = {
-              exId: selectInput.value,
-              name: ex?.name || '',
-              sets: parseInt(setsEl.value, 10) || 3,
-              reps: parseInt(repsEl.value, 10) || 10,
-              isTimer: ex?.timer > 0
-            };
-            try {
-              if (isEdit) planService.updateExercise(dayIdx, exIdx, entry);
-              else planService.addExercise(dayIdx, entry);
-              notify(isEdit ? 'Упражнение обновлено' : 'Упражнение добавлено', 'success');
-              modal.close();
-            } catch (err) {
-              notify(err?.message || 'Не удалось сохранить', 'error');
-            }
-          }
-        })
-      ]
-    });
-  }
-
-  async function removeExercise(dayIdx, exIdx) {
-    const ok = await confirmation.confirm({
-      title: 'Удаление из плана',
-      message: 'Убрать упражнение из плана?',
-      confirmText: 'Убрать',
-      cancelText: 'Отмена'
-    });
-    if (!ok) return;
-    planService.removeExercise(dayIdx, exIdx);
-    notify('Упражнение убрано из плана', 'success');
-  }
-
-  function rerender() {
-    const existing = element.querySelectorAll('.plan-day-card, .plan-footer');
-    existing.forEach((n) => n.remove());
-    renderDays();
-  }
-
-  renderHeader();
-  renderDays();
-
-  unsubs.push(
-    events.on('plan:updated', () => rerender()),
-    events.on('exercise:updated', () => { exerciseCache = null; rerender(); }),
-    events.on('exercise:deleted', () => { exerciseCache = null; rerender(); }),
-    events.on('data:cleared', () => { exerciseCache = null; rerender(); })
-  );
-
-  return {
-    element,
-    destroy() {
-      for (const unsub of unsubs) {
-        if (typeof unsub === 'function') unsub();
-      }
-      element.remove();
-    }
+  /* ==== МОСТ ГЛОБАЛЬНЫХ ЗАВИСИМОСТЕЙ reference ==== */
+  // FTStorage-подобная обёртка поверх DataService (ключи ft_* те же).
+  const FTStorage = {
+    get: (key) => dataService['get' + ftCamel(key)] ? dataService['get' + ftCamel(key)]() : rawGet(key),
+    set: (key, value) => rawSet(key, value)
   };
+  function rawGet(key) {
+    try {
+      const raw = localStorage.getItem('ft_' + key);
+      return raw === null ? null : JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+  function rawSet(key, value) {
+    try { localStorage.setItem('ft_' + key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+  function ftCamel(key) {
+    return key.split('_').map((p, i) => i === 0 ? p : p[0].toUpperCase() + p.slice(1)).join('');
+  }
+
+  const Core = {
+    utils: coreUtils,
+    getHistoryMap: (h) => dataService.getHistoryMap(h),
+    invalidateHistoryMap: () => {},
+    addNavButton: () => {},      // навигация строится в main.js из маршрутов
+    registerScreen: (id, fn) => layout && layout.registerScreen(id, fn),
+    navigate: (id) => ctx.onNavigate && ctx.onNavigate(id)
+  };
+  const CoreData = dataService;
+  const Events = events;
+  const Notify = notify;
+  const Logger = diagnostics;
+  const Profile = ctx.profileService || null;
+
+  // Кросс-модульные ссылки reference (замена window-глобалов).
+  // Прокси с ленивым чтением ctx.modules (реестр заполняется после
+  // создания всех фабрик): typeof X === "object" всегда, но
+  // typeof X.method === "function" корректно false, пока сосед
+  // не создан. Паттерн "typeof X !== 'undefined' && X.method"
+  // из reference работает без изменений.
+  const ExercisesModule = new Proxy(function(){}, {
+    get: (_, key) => ctx.modules?.exercises?.[key],
+    has: (_, key) => key in (ctx.modules?.exercises || {})
+  });
+
+  /* ==== ТЕЛО МОДУЛЯ (дословно из reference) ==== */
+// modules/plan.js
+const PlanModule = {
+  pickingForDay: null,
+  expandedDay: null,
+
+  init: function() {
+    if (typeof Logger !== 'undefined') Logger.log('Модуль плана инициализирован', 'info');
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() { PlanModule.setup(); });
+    } else { this.setup(); }
+  },
+
+  setup: function() {
+    this.createPlanScreen();
+    if (typeof Core !== 'undefined') {
+      Core.addNavButton('План тренировок', 'plan', '<i class="ph ph-calendar"></i>');
+      Core.registerScreen('plan', function() { PlanModule.createPlanScreen(); });
+    }
+  },
+
+  getPlan: function() {
+    if (typeof CoreData !== 'undefined') return CoreData.getPlan();
+    return (typeof FTStorage !== 'undefined' ? FTStorage.get('plan') : null) || [];
+  },
+  savePlan: function(p) {
+    if (typeof CoreData !== 'undefined') { CoreData.setPlan(p); return; }
+    if (typeof FTStorage !== 'undefined') FTStorage.set('plan', p);
+  },
+
+  _normalizePlan: function(plan) {
+    var DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+    if (!Array.isArray(plan)) plan = [];
+    if (plan.length === 0) {
+      var fresh = [];
+      for (var i = 0; i < 7; i++) fresh.push({ dayName: DAYS[i], muscleGroup: '', exercises: [] });
+      this.savePlan(fresh);
+      return fresh;
+    }
+    for (var i = 0; i < plan.length; i++) {
+      if (!plan[i] || typeof plan[i] !== 'object') {
+        plan[i] = { dayName: DAYS[i] || ('День ' + (i + 1)), muscleGroup: '', exercises: [] };
+      }
+      if (!Array.isArray(plan[i].exercises)) plan[i].exercises = [];
+      if (!plan[i].dayName) plan[i].dayName = DAYS[i] || ('День ' + (i + 1));
+      if (typeof plan[i].muscleGroup !== 'string') plan[i].muscleGroup = '';
+    }
+    return plan;
+  },
+
+  createPlanScreen: function() {
+    var esc = Core.utils.escapeHtml;
+    var screen = document.getElementById('screen-plan');
+    if (!screen) {
+      screen = document.createElement('div');
+      screen.id = 'screen-plan';
+      screen.className = 'screen';
+      document.getElementById('userInterface').appendChild(screen);
+    }
+
+    var DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+    var DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    var plan = this._normalizePlan(this.getPlan());
+    var db = typeof ExercisesModule !== 'undefined' ? ExercisesModule.getDB() : [];
+    var todayIdx = Core.utils.getTodayIndex();
+
+    var css = '<style>' +
+      '.plan-day-card { background:var(--bg-card); border-radius:14px; margin-bottom:12px; border:1px solid var(--border-subtle); overflow:hidden; transition:all 0.3s; }' +
+      '.plan-day-card:hover { border-color:var(--border-gold); }' +
+      '.plan-day-card.today { border-color:var(--accent-gold); box-shadow:0 0 20px rgba(212,175,55,0.15); }' +
+      '.plan-day-header { padding:16px 20px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:all 0.2s; }' +
+      '.plan-day-header:hover { background:rgba(255,255,255,0.03); }' +
+      '.plan-day-header.active { background:rgba(212,175,55,0.08); border-bottom:1px solid var(--border-subtle); }' +
+      '.plan-day-body { padding:20px; display:none; }' +
+      '.plan-day-body.active { display:block; animation:fadeIn 0.3s ease-out; }' +
+      '.plan-ex { background:var(--bg-primary); padding:12px 14px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-left:3px solid var(--accent-gold); }' +
+      '.today-dot { width:8px; height:8px; background:var(--accent-success); border-radius:50%; display:inline-block; margin-left:8px; box-shadow:0 0 8px var(--accent-success); }' +
+      '.hint { font-size:0.75em; opacity:0.6; margin-top:3px; }' +
+      '@media (prefers-reduced-motion: reduce) { .plan-day-card { transition: none !important; } .plan-day-body.active { animation: none !important; } }' +
+    '</style>';
+
+    var html = css + '<div style="padding:4px;max-width:700px;margin:0 auto">';
+    html += '<h2 style="font-family:var(--font-display);font-size:1.8em;margin-bottom:10px;color:var(--accent-gold);display:flex;align-items:center;gap:12px"><i class="ph ph-calendar"></i> План тренировок</h2>';
+    html += '<div class="hint" style="margin-bottom:18px;display:flex;align-items:center;gap:6px"><i class="ph ph-info"></i> Нажми на день, чтобы раскрыть и настроить упражнения</div>';
+
+    for (var dayIdx = 0; dayIdx < 7; dayIdx++) {
+      var day = plan[dayIdx];
+      var isToday = dayIdx === todayIdx;
+      var isExpanded = this.expandedDay === dayIdx;
+      var exCount = day.exercises.length;
+
+      html += '<div class="plan-day-card ' + (isToday ? 'today' : '') + '">';
+      html += '<div class="plan-day-header ' + (isExpanded ? 'active' : '') + '" data-act="plan.toggleDay" data-arg=\"' + dayIdx + '\">';
+      html += '<div style="display:flex;align-items:center;gap:12px;flex:1">';
+      html += '<div style="width:44px;height:44px;border-radius:10px;background:' + (isToday ? 'linear-gradient(135deg, var(--accent-gold), var(--accent-gold-light))' : 'var(--bg-primary)') + ';color:' + (isToday ? '#000' : 'var(--accent-gold)') + ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9em;border:1px solid ' + (isToday ? 'var(--accent-gold)' : 'var(--border-subtle)') + '">' + DAYS_SHORT[dayIdx] + '</div>';
+      html += '<div style="flex:1">';
+      html += '<div style="font-weight:600;font-size:1em;display:flex;align-items:center;gap:6px">' + esc(day.dayName);
+      if (isToday) html += '<span class="today-dot" title="Сегодня"></span>';
+      html += '</div>';
+      html += '<div style="font-size:0.8em;opacity:0.7;margin-top:2px;display:flex;align-items:center;gap:6px">';
+      if (day.muscleGroup) html += '<i class="ph ph-tag"></i> ' + esc(day.muscleGroup);
+      if (exCount > 0) html += ' · <i class="ph ph-list-dashes"></i> ' + exCount + ' упр.';
+      if (!day.muscleGroup && exCount === 0) html += '<i class="ph ph-info"></i> Не настроено';
+      html += '</div></div></div>';
+      html += '<i class="ph ' + (isExpanded ? 'ph-caret-up' : 'ph-caret-down') + '" style="font-size:1.3em;color:var(--accent-gold)"></i>';
+      html += '</div>';
+
+      if (isExpanded) {
+        html += '<div class="plan-day-body active">';
+        html += '<div style="margin-bottom:16px">';
+        html += '<label style="display:block;margin-bottom:6px;font-weight:600;font-size:0.9em;display:flex;align-items:center;gap:6px"><i class="ph ph-target" style="color:var(--accent-gold)"></i> Группа мышц:</label>';
+        html += '<input type="text" id="muscleGroupInput' + dayIdx + '" value="' + esc(day.muscleGroup || '') + '" placeholder="Например: Грудь + Трицепс" style="width:100%;padding:10px;background:var(--bg-primary);border:1px solid var(--border-subtle);border-radius:8px;color:var(--text-primary);font-size:0.95em" data-act="plan.onMuscleInput" data-arg=\"' + dayIdx + '\" data-this-value="1">';
+        html += '<div class="hint" style="display:flex;align-items:center;gap:4px;margin-top:4px"><i class="ph ph-info"></i> Какая группа мышц тренируется</div>';
+        html += '</div>';
+
+        html += '<div><label style="display:block;margin-bottom:10px;font-weight:600;font-size:0.9em;display:flex;align-items:center;gap:6px"><i class="ph ph-barbell" style="color:var(--accent-gold)"></i> Упражнения:</label>';
+        if (day.exercises.length === 0) {
+          html += '<div style="text-align:center;padding:24px;opacity:0.6;font-style:italic;display:flex;flex-direction:column;align-items:center;gap:8px"><i class="ph ph-dumbbell" style="font-size:2em;color:var(--accent-gold)"></i>Нет упражнений. Добавь первое!</div>';
+        } else {
+          for (var exIdx = 0; exIdx < day.exercises.length; exIdx++) {
+            var exRef = day.exercises[exIdx] || {};
+            var ex = null;
+            for (var i = 0; i < db.length; i++) if (db[i].id === exRef.id) { ex = db[i]; break; }
+            var name = ex ? ex.name : '(удалено из базы)';
+            var category = ex && ex.muscleGroup ? ex.muscleGroup : 'Без категории';
+
+            html += '<div class="plan-ex">';
+            html += '<div style="flex:1;min-width:150px">';
+            html += '<div style="font-weight:600;font-size:0.95em;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span style="color:var(--accent-gold);font-weight:700">' + (exIdx + 1) + '.</span> ' + esc(name) + '</div>';
+            html += '<div style="font-size:0.75em;opacity:0.6;margin-bottom:6px;display:flex;align-items:center;gap:4px"><i class="ph ph-tag"></i> ' + esc(category) + '</div>';
+            html += '<input type="text" id="setsInput' + dayIdx + '_' + exIdx + '" value="' + esc(exRef.sets || '') + '" placeholder="3×10 или 4×8" style="width:100%;padding:8px;background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text-primary);font-size:0.85em" data-act="plan.onSetsInput" data-arg=\"' + dayIdx + '\" data-arg2=\"' + exIdx + '\" data-this-value="1">';
+            html += '<div class="hint" style="display:flex;align-items:center;gap:4px;margin-top:4px"><i class="ph ph-info"></i> Подходы × Повторы</div>';
+            html += '</div>';
+            html += '<div style="display:flex;gap:6px">';
+            html += '<button class="btn btn-secondary" style="padding:6px 10px;font-size:0.85em" ' + (exIdx === 0 ? 'disabled style="opacity:0.3"' : '') + ' data-act="plan.movePlanEx" data-arg=\"' + dayIdx + '\" data-arg2=\"' + exIdx + '\" data-arg3="-1" aria-label="Выше"><i class="ph ph-arrow-up"></i></button>';
+            html += '<button class="btn btn-secondary" style="padding:6px 10px;font-size:0.85em" ' + (exIdx === day.exercises.length - 1 ? 'disabled style="opacity:0.3"' : '') + ' data-act="plan.movePlanEx" data-arg=\"' + dayIdx + '\" data-arg2=\"' + exIdx + '\" data-arg3="1" aria-label="Ниже"><i class="ph ph-arrow-down"></i></button>';
+            html += '<button class="btn btn-danger" style="padding:6px 10px;font-size:0.85em" data-act="plan.removePlanEx" data-arg=\"' + dayIdx + '\" data-arg2=\"' + exIdx + '\" aria-label="Удалить"><i class="ph ph-trash"></i></button>';
+            html += '</div></div>';
+          }
+        }
+        html += '</div>';
+
+        html += '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">';
+        html += '<button class="btn btn-primary" style="flex:1;padding:12px;font-size:0.95em" data-act="plan.openPickEx" data-arg=\"' + dayIdx + '\"><i class="ph ph-plus-circle"></i> Добавить из базы</button>';
+        if (day.exercises.length > 0) {
+          html += '<button class="btn btn-secondary" style="padding:12px 16px;font-size:0.95em" data-act="plan.clearDay" data-arg=\"' + dayIdx + '\"><i class="ph ph-trash"></i> Очистить день</button>';
+        }
+        html += '</div>';
+        html += '<button class="btn btn-success" style="width:100%;padding:12px;font-size:0.95em;font-weight:600;margin-top:10px" data-act="plan.saveFromInputs"><i class="ph ph-floppy-disk"></i> Сохранить план</button>';
+        html += '</div>';
+				
+      }
+      html += '</div>';
+    }
+
+    html += '<div class="hint" style="text-align:center;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ph ph-check-circle" style="color:var(--accent-success)"></i> Изменения сохраняются автоматически при вводе</div>';
+    html += '</div>';
+
+    screen.innerHTML = html;
+  },
+
+  onSetsInput: function(dayIdx, exIdx, value) {
+    var p = this.getPlan();
+    if (p[dayIdx] && p[dayIdx].exercises && p[dayIdx].exercises[exIdx]) {
+      p[dayIdx].exercises[exIdx].sets = value;
+      this.savePlan(p);
+    }
+  },
+
+  onMuscleInput: function(dayIdx, value) {
+    var p = this.getPlan();
+    if (p[dayIdx]) {
+      p[dayIdx].muscleGroup = value;
+      this.savePlan(p);
+    }
+  },
+
+  saveFromInputs: function() {
+    var p = this.getPlan();
+    for (var dayIdx = 0; dayIdx < p.length; dayIdx++) {
+      var muscleEl = document.getElementById('muscleGroupInput' + dayIdx);
+      if (muscleEl) p[dayIdx].muscleGroup = muscleEl.value;
+
+      var exs = p[dayIdx].exercises || [];
+      for (var exIdx = 0; exIdx < exs.length; exIdx++) {
+        var setsEl = document.getElementById('setsInput' + dayIdx + '_' + exIdx);
+        if (setsEl) exs[exIdx].sets = setsEl.value;
+      }
+    }
+    this.savePlan(p);
+    if (typeof Notify !== 'undefined') Notify.success('План сохранён!');
+  },
+
+  toggleDay: function(dayIdx) {
+    this.expandedDay = this.expandedDay === dayIdx ? null : dayIdx;
+    this.createPlanScreen();
+  },
+
+  movePlanEx: function(d, e, dir) {
+    var p = this.getPlan();
+    if (!p[d] || !p[d].exercises) return;
+    var a = p[d].exercises;
+    var n = e + dir;
+    if (n < 0 || n >= a.length) return;
+    var t = a[e]; a[e] = a[n]; a[n] = t;
+    this.savePlan(p);
+    this.createPlanScreen();
+  },
+
+  removePlanEx: function(d, e) {
+    var p = this.getPlan();
+    if (!p[d] || !p[d].exercises) return;
+    p[d].exercises.splice(e, 1);
+    this.savePlan(p);
+    this.createPlanScreen();
+  },
+
+  clearDay: function(d) {
+    if (!confirm('Удалить все упражнения из этого дня?')) return;
+    var p = this.getPlan();
+    if (!p[d]) return;
+    p[d].exercises = [];
+    p[d].muscleGroup = '';
+    this.savePlan(p);
+    this.createPlanScreen();
+  },
+
+  openPickEx: function(dayIdx) {
+    var esc = Core.utils.escapeHtml;
+    this.pickingForDay = dayIdx;
+    var oldModal = document.getElementById('pickExModal');
+    if (oldModal) oldModal.remove();
+    var modal = document.createElement('div');
+    modal.className = 'ex-modal';
+    modal.id = 'pickExModal';
+    modal.innerHTML =
+      '<div class="ex-modal-content">' +
+        '<button style="float:right;background:transparent;border:none;color:var(--text-secondary);font-size:1.5em;cursor:pointer" data-act="dom.remove" data-remove-id="pickExModal" aria-label="Закрыть"><i class="ph ph-x"></i></button>' +
+        '<h2 style="font-family:var(--font-display);color:var(--accent-gold);margin-top:0;display:flex;align-items:center;gap:10px"><i class="ph ph-magnifying-glass"></i> Выбери упражнение</h2>' +
+        '<div class="hint" style="margin-bottom:12px;display:flex;align-items:center;gap:6px"><i class="ph ph-info"></i> Начни вводить название или категорию</div>' +
+        '<input type="text" id="pickSearch" placeholder="Поиск..." data-act="plan.renderPickList" style="width:100%;padding:10px;background:var(--bg-primary);border:1px solid var(--border-subtle);border-radius:8px;color:var(--text-primary);margin-bottom:12px;font-size:1em">' +
+        '<div id="pickList" style="max-height:400px;overflow-y:auto"></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    this.renderPickList();
+  },
+
+  renderPickList: function() {
+    var esc = Core.utils.escapeHtml;
+    var searchEl = document.getElementById('pickSearch');
+    var search = searchEl ? searchEl.value.toLowerCase() : '';
+    var db = typeof ExercisesModule !== 'undefined' ? ExercisesModule.getDB() : [];
+    var filtered = db.filter(function(e) {
+      return e.name.toLowerCase().indexOf(search) !== -1 ||
+        (e.muscleGroup || '').toLowerCase().indexOf(search) !== -1;
+    });
+    var list = document.getElementById('pickList');
+    if (!list) return;
+    if (filtered.length === 0) {
+      list.innerHTML = '<div style="text-align:center;padding:30px;opacity:0.6">' +
+        '<i class="ph ph-magnifying-glass" style="font-size:2em;color:var(--accent-gold);margin-bottom:8px;display:block"></i>' +
+        '<div style="margin-bottom:16px">Ничего не найдено</div>' +
+        '<button class="btn btn-primary" data-act="dom.remove" data-remove-id="pickExModal" data-then="dom.navigate" data-navigate="exercises" style="padding:10px 20px;font-size:0.9em">' +
+          '<i class="ph ph-arrow-right"></i> Перейти в базу упражнений' +
+        '</button>' +
+        '<div style="font-size:0.75em;opacity:0.5;margin-top:10px">Добавь упражнения, чтобы использовать их в плане</div>' +
+      '</div>';
+    } else {
+      var html = '';
+      for (var i = 0; i < filtered.length; i++) {
+        var ex = filtered[i];
+        html += '<div data-act="plan.addExToPlan" data-arg="' + esc(ex.id) + '" style="background:var(--bg-card);border-radius:10px;padding:14px;margin-bottom:10px;border:1px solid var(--border-subtle);cursor:pointer;transition:all 0.2s" data-hover="border" data-hover="border">' +
+          '<h4 style="margin:0 0 6px 0;color:var(--accent-gold);display:flex;align-items:center;gap:8px"><i class="ph ph-barbell"></i> ' + esc(ex.name) + '</h4>' +
+          '<div style="font-size:0.85em;opacity:0.7;display:flex;align-items:center;gap:4px"><i class="ph ph-tag"></i> ' + esc(ex.muscleGroup || 'Без категории') + '</div></div>';
+      }
+      list.innerHTML = html;
+    }
+  },
+
+  addExToPlan: function(exId) {
+    if (this.pickingForDay === null) return;
+    var p = this.getPlan();
+    if (!p[this.pickingForDay]) return;
+    if (!Array.isArray(p[this.pickingForDay].exercises)) p[this.pickingForDay].exercises = [];
+    p[this.pickingForDay].exercises.push({ id: exId, sets: '' });
+    this.savePlan(p);
+    var modal = document.getElementById('pickExModal');
+    if (modal) modal.remove();
+    this.createPlanScreen();
+  }
+};
+
+  return PlanModule;
 }

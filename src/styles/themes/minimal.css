@@ -1,9 +1,8 @@
-/* styles/themes/minimal.css */
+/* styles/builtin/minimal.css */
 /* Минимализм — светлый, чёрно-белый, без теней, тонкие линии */
 
 /* === База === */
 body[data-style="minimal"] {
-  --color-scheme: light;
   --bg-primary: #fafaf7;
   --bg-secondary: #f5f5f2;
   --bg-card: #ffffff;
